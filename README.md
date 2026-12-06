@@ -1,0 +1,221 @@
+# rs-skills
+
+A small set of **skills** for Claude Code and GitHub Copilot that keeps the
+work of a project organized: a plain Markdown task list, an optional Kanban
+flow on top of it, optional project rules, and a handoff to resume a session
+after `/clear`.
+
+## Why
+
+When you work with an AI assistant, ideas arrive faster than you can act on
+them: "also rename those packages", "prepare the slides for Thursday", "check
+the supplier quote". If they stay in your head or in the chat, they get
+forgotten, or they derail what you are doing now.
+
+rs-skills gives them a place. **Write a backlog first, work on it later.** Each
+activity becomes a small task in a Markdown file, with what to do and how you
+will know it is done. Nothing is lost, and you pick what to do next whenever
+you want: "work on task012", and the assistant does exactly that task.
+
+It is **not an AI SDLC**. There are no phases, roles, specs, gates or
+ceremonies to learn, and nothing to configure before you start. It is a
+personal tool for your own activities, and those can include development (a
+refactoring, a bug, a new endpoint) next to anything else. The minimum path is
+three steps: create a task, work on it, close it. Kanban and project rules are
+there only if you ask for them.
+
+What a task can be:
+
+- **Code**: a refactoring, a bug fix, a feature, a test plan.
+- **Slides and documents**: "write the outline of the Thursday deck", "draft the
+  one-page summary". The task says what the deck must contain and when it is
+  done; the assistant produces it with whatever tools your session has (for
+  example a slides or documents skill) and stops at `review`, so you check it.
+- **Planning and organizing**: an event, a trip, a purchase, a research.
+
+Made to be easy: no new tool, no database, no server. Everything is Markdown
+files in your project, readable and editable by hand.
+
+![Overview: four skills, one core](assets/overview.svg)
+
+## What is a skill?
+
+A skill is a folder with a `SKILL.md` file: instructions that the AI assistant
+loads **only when needed**. You do not run a program. You either type the
+skill name as a command (`/rs-tasks ...`) or just ask in your own words ("add a
+task to ...", "show the board") and the assistant picks the right skill.
+
+The format (`SKILL.md`, from agentskills.io) is shared, so the same skills work
+in Claude Code (`.claude/skills/`) and GitHub Copilot (`.github/skills/`).
+Both Italian and English requests work; the files the skills write are in
+English.
+
+## The skills
+
+| Skill | What it does | Required |
+|---|---|---|
+| `rs-tasks` | The core. Creates and maintains a task list (`taskNNN` IDs, statuses, open questions) and works on one task when you ask. Usable alone. | yes |
+| `rs-kanban` | Optional Kanban mode on top of `rs-tasks`: board view, WIP limit, "next task", custom columns, several tasks in parallel with subagents. | no |
+| `rs-constitution` | Optional project rules (definition of done, conventions, things to avoid) in a short file that `rs-tasks` respects. | no |
+| `rs-handoff` | Writes `rs-handoff.md`, a summary of the session, so a fresh session can continue after `/clear`. Independent from the others. | no |
+
+Kanban and constitution are independent: use either, both, or neither.
+`rs-tasks` works **alone**, **with a constitution**, **in Kanban mode**, or
+**with both together**; two switches in `.rs-task/config.md` select the
+combination.
+
+![The four ways to run rs-tasks](assets/run-modes.svg)
+
+## Install
+
+Requires Node 18+. Run it in the root of **your project**:
+
+```
+npx github:<user>/rs-skills                       # copies all skills into .claude/skills and .github/skills
+npx github:<user>/rs-skills --target claude       # Claude Code only
+npx github:<user>/rs-skills --skills rs-tasks     # only some skills
+```
+
+From a local clone of this repository, skills are linked instead of copied, so
+edits here are picked up at once:
+
+```
+node bin/install.mjs --dest ../my-project
+```
+
+| Option | Meaning |
+|---|---|
+| `--target claude\|github\|all` | where to install (default `all`) |
+| `--skills a,b` | only these skills (default all) |
+| `--mode copy\|link` | copy files or make symbolic links (default: `link` from a clone, `copy` through npx) |
+| `--dest <dir>` | the target project (default: current folder) |
+| `--force` | replace skills that already exist (otherwise they are skipped) |
+| `--dry-run` | show what would happen, change nothing |
+
+On Windows without Developer Mode a symbolic link is not allowed: the installer
+falls back to a copy and says so.
+
+Want `rs-handoff` in all your projects? Copy `rs-skills/rs-handoff` to
+`~/.claude/skills/` (or `%USERPROFILE%\.claude\skills\` on Windows).
+
+## Quick start
+
+Three steps are enough:
+
+1. **Create the list.** `/rs-tasks create tasks.md in docs`
+   The skill creates the file and a small `.rs-task/config.md` that remembers
+   where your tasks are.
+2. **Add and work.** `/rs-tasks add a task to rename the Java packages`, then
+   `/rs-tasks work on task001`. The assistant moves it to `in progress`, asks
+   its open questions, does the work, and stops at `review`.
+3. **Close it yourself.** Check the result, then `/rs-tasks move task001 to done`.
+   Only you move a task to `done`.
+
+## How to use each skill
+
+### `rs-tasks`
+
+```
+/rs-tasks create tasks.md in docs
+/rs-tasks add a task to rename the Java packages
+/rs-tasks work on task012
+/rs-tasks move task012 to done
+/rs-tasks send task012 back to open: the totals are wrong
+/rs-tasks switch to tasks-002.md
+```
+
+A task looks like this:
+
+```markdown
+### [task012] (2026-12-06) Rename the Java packages
+
+- **Status**: open
+- **Description**: goal, scope and expected outcome, written so the task can be done without reading the others.
+- **Done when**: 1-3 checkable criteria.
+- **Supersedes**: none
+- **Open questions**: decisions to settle with you while working, or none.
+- **Note**: constraints or details, or none.
+```
+
+![Life of a task](assets/task-lifecycle.svg)
+
+Statuses: `open`, `in progress`, `review`, `done`, `blocked`. The assistant
+works on a task **only when you ask**, ends in `review` or `blocked`, and never
+sets `done`. When a file passes 30 tasks a new one is started; old tasks stay
+where they are.
+
+### `rs-kanban`
+
+```
+/rs-kanban enable
+/rs-kanban board
+/rs-kanban next
+/rs-kanban set WIP limit to 3
+/rs-kanban set columns to idea, draft, review, published
+/rs-kanban run the board with subagents
+```
+
+Default columns: `open -> in progress -> review -> done` (plus `blocked`).
+The WIP limit (default 2) counts `in progress` and `review`, so work does not
+pile up waiting for you: finish before starting. `board` only shows, `next`
+proposes a task and starts it only if you agree.
+
+### `rs-constitution`
+
+```
+/rs-constitution create
+/rs-constitution add rule: every document is reviewed by a second person
+```
+
+It asks a few plain questions (purpose, definition of done, conventions,
+things to avoid), writes a one-page file (suggested `docs/constitution.md`)
+and registers it. From then on `rs-tasks` checks tasks against it and warns you
+when a request goes against a rule.
+
+### `rs-handoff`
+
+```
+/rs-handoff
+```
+
+Before you run `/clear`, it checks the real state of the project and writes
+`rs-handoff.md` in the root: objective, verified state, key decisions,
+next steps, open questions and a prompt to paste in the new session. The file
+is local working state: add it to `.gitignore` (this repository already does).
+
+## What the skills create in your project
+
+| Path | Content |
+|---|---|
+| `.rs-task/config.md` | Where the tasks are, last ID, mode (standalone or kanban), constitution, WIP limit. Readable and editable by hand. |
+| the task file (e.g. `docs/tasks.md`) | The tasks, one `### [taskNNN]` block each. |
+| the constitution (optional) | Project rules, e.g. `docs/constitution.md`. |
+| `rs-handoff.md` (optional) | Session handoff; do not commit it. |
+
+![File anatomy: config.md, a task block, how the assistant reads](assets/file-anatomy.svg)
+
+Commit `.rs-task/` and the task files: they are the history of your work.
+
+## Principles
+
+- **Easy first.** The minimum path is: create a task, work on it, close it.
+- **The user decides.** Skills propose; you decide statuses, files and settings.
+- **Self-contained tasks.** Each task carries what is needed to work on it, so
+  the context stays small and you rarely need to clear it.
+- **Portable.** Skills, plain files and, only when you ask, git. No
+  harness-specific features.
+
+## Repository layout
+
+| Path | Content |
+|---|---|
+| `rs-skills/<name>/SKILL.md` | The skills: the single source, shipped by the installer. |
+| `bin/install.mjs` | The installer (Node 18+, no dependencies). |
+| `assets/` | The architecture sheets (SVG) used in this README. |
+| `docs/design-notes.md` | Design notes: decisions taken and the reasoning behind them. |
+| `dev/`, `.rs-task/` | The task list of this project itself, managed with `rs-tasks`. |
+| `.claude/skills/`, `.github/skills/` | Installed skills used while working on this repository. |
+
+## License
+
+See `LICENSE`.

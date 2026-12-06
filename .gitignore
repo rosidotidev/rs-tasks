@@ -1,0 +1,27 @@
+# local / generated
+build.log
+node_modules/
+*.log
+.claude/settings.local.json
+
+# session handoff notes (local only)
+*[Hh]andoff*.md
+
+# jidp trial project artifacts, if examples/ is repopulated
+examples/**/target/
+examples/**/data/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# secrets
+.env
+.env.*
+
+# npm
+package-lock.json
+*.tgz
