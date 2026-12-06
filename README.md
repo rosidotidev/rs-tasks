@@ -71,9 +71,9 @@ combination.
 Requires Node 18+. Run it in the root of **your project**:
 
 ```
-npx github:<user>/rs-skills                       # copies all skills into .claude/skills and .github/skills
-npx github:<user>/rs-skills --target claude       # Claude Code only
-npx github:<user>/rs-skills --skills rs-tasks     # only some skills
+npx github:rosidotidev/rs-tasks                       # copies all skills into .claude/skills and .github/skills
+npx github:rosidotidev/rs-tasks --target claude       # Claude Code only
+npx github:rosidotidev/rs-tasks --skills rs-tasks     # only some skills
 ```
 
 From a local clone of this repository, skills are linked instead of copied, so
@@ -212,8 +212,7 @@ Commit `.rs-task/` and the task files: they are the history of your work.
 | `rs-skills/<name>/SKILL.md` | The skills: the single source, shipped by the installer. |
 | `bin/install.mjs` | The installer (Node 18+, no dependencies). |
 | `assets/` | The architecture sheets (SVG) used in this README. |
-| `docs/design-notes.md` | Design notes: decisions taken and the reasoning behind them. |
-| `dev/`, `.rs-task/` | The task list of this project itself, managed with `rs-tasks`. |
+| `.rs-task/` | rs-task metadata of this project itself (it uses its own skills). |
 | `.claude/skills/`, `.github/skills/` | Installed skills used while working on this repository. |
 
 ## License
