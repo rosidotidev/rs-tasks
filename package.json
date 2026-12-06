@@ -1,11 +1,21 @@
 {
   "name": "rs-skills",
   "version": "0.1.0",
-  "description": "Installer for the rs skill set (rs-tasks, rs-kanban, rs-constitution) for Claude Code and GitHub Copilot.",
+  "description": "Installer for the rs skill set (rs-tasks, rs-kanban, rs-constitution, rs-handoff) for Claude Code and GitHub Copilot.",
   "type": "module",
-  "bin": { "rs-skills": "bin/install.mjs" },
-  "files": ["bin", "rs-skills"],
-  "engines": { "node": ">=18" },
+  "bin": {
+    "rs-skills": "bin/install.mjs"
+  },
+  "files": [
+    "bin",
+    "rs-skills"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
   "license": "UNLICENSED",
-  "private": true
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
 }

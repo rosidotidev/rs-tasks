@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--__REFRESH__-->
+<title>rs-tasks dashboard</title>
+<style>
+  :root{
+    --paper:#F6F1E7; --ink:#1E2A3A; --muted:#5B6573; --line:#D9CFBC; --card:#FFFFFF;
+    --terra:#B84A33; --green:#2F6B5A; --blue:#3A6EA5; --ochre:#E0A83A; --ochre-d:#8A6410; --red:#A63D40; --slate:#6B7A8F;
+    --mono:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    --sans:'Segoe UI',Helvetica,Arial,sans-serif; --serif:Georgia,'Times New Roman',serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;
+    background-image:linear-gradient(#ECE4D5 1px,transparent 1px),linear-gradient(90deg,#ECE4D5 1px,transparent 1px);
+    background-size:20px 20px;}
+  .wrap{max-width:1320px;margin:0 auto;padding:28px 32px 48px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;
+    border-bottom:2px solid var(--ink);padding-bottom:16px}
+  h1{font-family:var(--serif);font-size:34px;margin:0;line-height:1.1}
+  .sub{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:8px}
+  .sub b{color:var(--ink)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-family:var(--mono);font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;color:#fff;background:var(--slate)}
+  .chip.kanban{background:var(--blue)} .chip.const{background:var(--green)}
+  .chip.off{background:transparent;color:var(--slate);border:1.5px dashed var(--slate)}
+  .warn{margin-top:16px;border:1.5px solid var(--red);background:rgba(166,61,64,.08);border-radius:8px;padding:10px 14px;font-size:13px}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:22px 0}
+  .kpi{background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px}
+  .kpi .label{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+  .kpi .value{font-family:var(--serif);font-size:38px;font-weight:700;line-height:1.1;margin-top:4px}
+  .kpi .hint{font-size:12px;color:var(--muted);margin-top:2px}
+  .kpi.alert{border-color:var(--terra);box-shadow:4px 4px 0 var(--terra)}
+  .kpi.alert .value{color:var(--terra)}
+  .dots{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);background:#fff}
+  .dot.on{background:var(--ochre)} .dot.full{background:var(--terra);border-color:var(--terra)}
+
+  .layout{display:grid;grid-template-columns:1fr 320px;gap:22px;align-items:start}
+  .toolbar{display:flex;gap:14px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .toolbar input[type=search]{font:inherit;padding:8px 12px;border:1.5px solid var(--ink);border-radius:6px;background:#fff;min-width:240px}
+  .toolbar label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+  h2{font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:700}
+
+  .board{display:grid;gap:12px}
+  .col{background:rgba(255,255,255,.55);border:1.5px solid var(--line);border-radius:10px;padding:10px;min-height:200px;min-width:0}
+  .col.wip{background:rgba(224,168,58,.14);border-color:#D9B15A}
+  .colhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:7px 10px;border-radius:6px;color:#fff;font-family:var(--mono);font-size:12px;font-weight:700}
+  .colhead .n{background:rgba(255,255,255,.28);border-radius:999px;padding:1px 8px}
+  .card{background:var(--card);border:1.5px solid var(--ink);border-left-width:6px;border-radius:6px;margin-bottom:9px}
+  .card.last{opacity:.78}
+  .card summary{list-style:none;cursor:pointer;padding:9px 10px}
+  .card summary::-webkit-details-marker{display:none}
+  .card .id{font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:700}
+  .card .title{font-weight:600;margin-top:2px;line-height:1.3;overflow-wrap:anywhere}
+  .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+  .tag{font-family:var(--mono);font-size:10.5px;font-weight:700;border-radius:4px;padding:2px 6px;background:#EEE7D8;color:var(--ink)}
+  .tag.jira{background:#DCE8F5;color:#1D4F85} .tag.q{background:#FBE9C4;color:var(--ochre-d)}
+  .tag.wait{background:var(--blue);color:#fff} .tag.st{background:var(--red);color:#fff}
+  .body{border-top:1px dashed var(--line);padding:9px 10px 11px;font-size:12.5px;color:#2A3646;overflow-wrap:anywhere}
+  .body h4{margin:8px 0 3px;font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.05em}
+  .body h4:first-child{margin-top:0}
+  .body ul{margin:0;padding-left:18px} .body li{margin:2px 0}
+  .body li.ans{color:var(--muted);text-decoration:line-through}
+  .empty{font-size:12.5px;color:var(--slate);text-align:center;padding:18px 6px;border:1.5px dashed var(--line);border-radius:6px}
+  .lane{margin-top:14px;border:1.5px dashed var(--red);border-radius:10px;padding:10px;background:rgba(166,61,64,.06)}
+  .lane .colhead{background:var(--red);display:inline-flex;gap:10px}
+  .lane .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+
+  aside .panel{background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+  aside .panel.me{border-color:var(--terra);box-shadow:4px 4px 0 var(--terra)}
+  aside .panel.off{border-style:dashed;border-color:var(--slate);color:var(--muted)}
+  .todo{list-style:none;margin:0;padding:0}
+  .todo li{padding:9px 0;border-top:1px dashed var(--line);font-size:13px;overflow-wrap:anywhere}
+  .todo li:first-child{border-top:0}
+  .todo .what{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--terra);display:block;margin-bottom:2px}
+  .todo .what.blk{color:var(--red)} .todo .what.q{color:var(--ochre-d)}
+  .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;border:1.5px solid var(--ink);margin:6px 0 10px}
+  .bar span{display:block}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+  footer{margin-top:26px;border-top:1px solid var(--ink);padding-top:10px;font-family:var(--mono);font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  @media (max-width:1100px){.layout{grid-template-columns:1fr}.board{grid-template-columns:repeat(2,1fr)!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+// Replaced by dashboard.mjs with the data read from .rs-task/config.md and the task files.
+const DATA = /*__DATA__*/null;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app = document.getElementById('app');
+
+if (!DATA) {
+  app.innerHTML = '<h1>rs-tasks dashboard</h1><p class="sub">No data. Generate this page with scripts/dashboard.mjs.</p>';
+} else {
+  const C = DATA.config, T = DATA.tasks;
+  const kanban = C.mode === 'kanban';
+  const cols = C.columns.slice();
+  const extras = C.extra.slice();
+  T.forEach(t => { if (!cols.includes(t.status) && !extras.includes(t.status)) extras.push(t.status); });
+  const lastCol = cols[cols.length - 1];
+  const waitCol = cols.length >= 3 ? cols[cols.length - 2] : null;
+  const wipCols = kanban ? C.wipCounts : [];
+  const count = s => T.filter(t => t.status === s).length;
+  const unanswered = t => t.questions.filter(q => !/^answered\b/i.test(q));
+  const palette = ['var(--ochre)', 'var(--blue)', 'var(--terra)'];
+  const colorOf = s => {
+    if (extras.includes(s)) return s === 'blocked' ? 'var(--red)' : 'var(--slate)';
+    const i = cols.indexOf(s);
+    if (i === cols.length - 1) return 'var(--green)';
+    if (i === 0) return 'var(--ink)';
+    return palette[(i - 1) % palette.length];
+  };
+  const textOn = c => (c === 'var(--ochre)' ? 'var(--ink)' : '#fff');
+
+  const card = t => {
+    const tags = [];
+    if (t.status === waitCol) tags.push('<span class="tag wait">waiting for you</span>');
+    if (extras.includes(t.status) && extras.length > 1) tags.push(`<span class="tag st">${esc(t.status)}</span>`);
+    if (t.jira) tags.push(`<span class="tag jira">${esc(t.jira)}</span>`);
+    const u = unanswered(t).length;
+    if (u) tags.push(`<span class="tag q">${u} open question${u > 1 ? 's' : ''}</span>`);
+    const search = (t.id + ' ' + t.title + ' ' + (t.jira || '')).toLowerCase();
+    return `<details class="card ${t.status === lastCol ? 'last' : ''}" style="border-left-color:${colorOf(t.status)}" data-search="${esc(search)}" data-q="${u ? 1 : 0}" data-st="${esc(t.status)}">
+      <summary><div class="id">${esc(t.id)}${t.date ? ' · ' + esc(t.date) : ''}</div><div class="title">${esc(t.title)}</div><div class="tags">${tags.join('')}</div></summary>
+      <div class="body">
+        ${t.note ? `<h4>LAST STATUS NOTE</h4><div>${esc(t.note)}</div>` : ''}
+        ${t.desc ? `<h4>DESCRIPTION</h4><div>${esc(t.desc)}</div>` : ''}
+        ${t.done.length ? `<h4>DONE WHEN</h4><ul>${t.done.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
+        ${t.questions.length ? `<h4>OPEN QUESTIONS</h4><ul>${t.questions.map(q => `<li class="${/^answered\b/i.test(q) ? 'ans' : ''}">${esc(q)}</li>`).join('')}</ul>` : ''}
+        ${t.file ? `<h4>FILE</h4><div>${esc(t.file)}</div>` : ''}
+      </div></details>`;
+  };
+
+  // header
+  const hasJira = !!C.jira || T.some(t => t.jira);
+  const file = (C.taskFolder && C.taskFolder !== '.' ? C.taskFolder + '/' : '') + (C.currentFile || '');
+  const chips = `<span class="chip ${kanban ? 'kanban' : ''}">mode: ${esc(C.mode)}</span>` +
+    (DATA.constitution ? '<span class="chip const">constitution on</span>' : '<span class="chip off">no constitution</span>') +
+    (hasJira ? `<span class="chip">Jira${C.jira ? ' ' + esc(C.jira) : ''}</span>` : '');
+  const gen = new Date(DATA.generated);
+  const genTxt = isNaN(gen) ? '' : gen.toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'});
+
+  // KPIs
+  const wipNow = wipCols.reduce((n, s) => n + count(s), 0);
+  const full = kanban && wipNow >= C.wip;
+  const open = T.filter(t => t.status !== lastCol);
+  const openQ = open.reduce((n, t) => n + unanswered(t).length, 0);
+  const kpi = [];
+  kpi.push(`<div class="kpi"><div class="label">TASKS</div><div class="value">${T.length}</div><div class="hint">${count(lastCol)} ${esc(lastCol)} · ${T.length - count(lastCol)} to go</div></div>`);
+  if (kanban) {
+    const dots = Array.from({length: C.wip}, (_, i) => `<span class="dot ${i < wipNow ? (full ? 'full' : 'on') : ''}"></span>`).join('');
+    kpi.push(`<div class="kpi ${full ? 'alert' : ''}"><div class="label">WIP</div><div class="value">${wipNow}/${C.wip}</div><div class="dots">${dots}</div><div class="hint">${full ? 'at the limit: finish or review first' : 'room for more'}</div></div>`);
+  } else if (cols.includes('in progress')) {
+    kpi.push(`<div class="kpi"><div class="label">IN PROGRESS</div><div class="value">${count('in progress')}</div><div class="hint">worked on now</div></div>`);
+  }
+  if (waitCol) kpi.push(`<div class="kpi ${count(waitCol) ? 'alert' : ''}"><div class="label">WAITING FOR YOU</div><div class="value">${count(waitCol)}</div><div class="hint">in ${esc(waitCol)} · only you set ${esc(lastCol)}</div></div>`);
+  if (extras.includes('blocked') || count('blocked')) kpi.push(`<div class="kpi"><div class="label">BLOCKED</div><div class="value" style="color:var(--red)">${count('blocked')}</div><div class="hint">need an unblock</div></div>`);
+  kpi.push(`<div class="kpi"><div class="label">OPEN QUESTIONS</div><div class="value">${openQ}</div><div class="hint">asked when the task is worked on</div></div>`);
+
+  // side panels
+  const needs = [];
+  if (full) needs.push(`<li><span class="what">WIP LIMIT REACHED</span>Finish or review something before starting new work.</li>`);
+  if (waitCol) T.filter(t => t.status === waitCol).forEach(t => needs.push(`<li><span class="what">CHECK · SET ${esc(lastCol.toUpperCase())} OR SEND BACK</span><b>${esc(t.id)}</b> ${esc(t.title)}</li>`));
+  T.filter(t => t.status === 'blocked').forEach(t => needs.push(`<li><span class="what blk">UNBLOCK</span><b>${esc(t.id)}</b> ${esc(t.title)}${t.note ? `<br><span style="color:var(--muted);font-size:12px">${esc(t.note)}</span>` : ''}</li>`));
+  T.filter(t => t.status === cols[0] && unanswered(t).length).forEach(t => needs.push(`<li><span class="what q">ANSWERS NEEDED</span><b>${esc(t.id)}</b> ${esc(t.title)}</li>`));
+
+  const all = [...cols, ...extras];
+  const bar = T.length ? all.map(s => `<span style="width:${count(s) / T.length * 100}%;background:${colorOf(s)}"></span>`).join('') : '';
+  const legend = all.map(s => `<div><i style="background:${colorOf(s)}"></i>${esc(s)} <b style="color:var(--ink)">${count(s)}</b></div>`).join('');
+  const K = DATA.constitution;
+  const rules = !K ? '<div class="panel off"><h2>RULES</h2><div style="font-size:13px">No constitution registered.</div></div>'
+    : !K.found ? `<div class="panel off"><h2>RULES</h2><div style="font-size:13px"><b>${esc(K.path)}</b><br>file not found</div></div>`
+    : `<div class="panel"><h2>RULES</h2><div style="font-size:13px"><b>${esc(K.path)}</b><br><span style="color:var(--muted)">${K.rules} rule${K.rules === 1 ? '' : 's'} · ${K.changes} change${K.changes === 1 ? '' : 's'} logged · read before every task</span></div></div>`;
+
+  app.innerHTML = `
+    <header>
+      <div><h1>${esc(DATA.project)}</h1>
+        <div class="sub">current file <b>${esc(file || '-')}</b> · last ID <b>${esc(C.lastId || '-')}</b>${genTxt ? ' · generated <b>' + esc(genTxt) + '</b>' : ''}</div></div>
+      <div class="chips">${chips}</div>
+    </header>
+    ${DATA.missing.length ? `<div class="warn"><b>Task file not found:</b> ${DATA.missing.map(esc).join(', ')}. Check "Task files" in .rs-task/config.md.</div>` : ''}
+    <section class="kpis">${kpi.join('')}</section>
+    <div class="layout">
+      <main>
+        <div class="toolbar">
+          <input id="q" type="search" placeholder="Filter: title, ID, Jira key…">
+          <label><input type="checkbox" id="hideDone"> hide ${esc(lastCol)}</label>
+          <label><input type="checkbox" id="onlyQ"> only with open questions</label>
+        </div>
+        <h2>BOARD · click a card to open it</h2>
+        <div class="board" id="board" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))"></div>
+        <div class="lane" id="lane"></div>
+      </main>
+      <aside>
+        <div class="panel me"><h2>NEEDS YOU</h2><ul class="todo">${needs.join('') || '<li>Nothing is waiting for you.</li>'}</ul></div>
+        <div class="panel"><h2>STATUS MIX</h2><div class="bar">${bar}</div><div class="legend">${legend}</div></div>
+        ${rules}
+      </aside>
+    </div>
+    <footer><span>read-only view · run the generator again to refresh</span><span>rs-kanban · dashboard</span></footer>`;
+
+  const board = document.getElementById('board'), lane = document.getElementById('lane');
+  const render = () => {
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const hideLast = document.getElementById('hideDone').checked;
+    const onlyQ = document.getElementById('onlyQ').checked;
+    const keep = t => (!q || (t.id + ' ' + t.title + ' ' + (t.jira || '')).toLowerCase().includes(q))
+      && !(hideLast && t.status === lastCol) && !(onlyQ && !unanswered(t).length);
+    board.innerHTML = cols.map(col => {
+      const list = T.filter(t => t.status === col && keep(t));
+      const c = colorOf(col);
+      return `<section class="col ${wipCols.includes(col) ? 'wip' : ''}"><div class="colhead" style="background:${c};color:${textOn(c)}"><span>${esc(col)}${wipCols.includes(col) ? ' · WIP' : ''}</span><span class="n">${count(col)}</span></div>
+        ${list.length ? list.map(card).join('') : '<div class="empty">nothing here</div>'}</section>`;
+    }).join('');
+    const ex = T.filter(t => extras.includes(t.status) && keep(t));
+    const exTotal = T.filter(t => extras.includes(t.status)).length;
+    lane.style.display = exTotal ? 'block' : 'none';
+    lane.innerHTML = `<div class="colhead"><span>${esc(extras.join(' · '))}</span><span class="n">${exTotal}</span></div><div class="cards">${ex.map(card).join('')}</div>`;
+  };
+  ['q', 'hideDone', 'onlyQ'].forEach(id => document.getElementById(id).addEventListener('input', render));
+  render();
+}
+</script>
+</body>
+</html>

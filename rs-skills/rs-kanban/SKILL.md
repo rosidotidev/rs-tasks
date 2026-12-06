@@ -1,6 +1,6 @@
 ---
 name: rs-kanban
-description: Turn on and manage a simple Kanban flow on top of rs-tasks - columns, WIP limit, board view, picking the next task, and optionally working several tasks with subagents. Use when asked to enable Kanban, change columns or the WIP limit, show the board, pick the next task, or run the board, also in Italian (e.g. "attiva il kanban", "mostra la board", "prendi il prossimo task", "cambia le colonne").
+description: Turn on and manage a simple Kanban flow on top of rs-tasks - columns, WIP limit, board view, an HTML dashboard of the current situation, picking the next task, and optionally working several tasks with subagents. Use when asked to enable Kanban, change columns or the WIP limit, show the board, build or open the dashboard, pick the next task, or run the board, also in Italian (e.g. "attiva il kanban", "mostra la board", "mostrami la dashboard", "prendi il prossimo task", "cambia le colonne").
 ---
 
 # Simple Kanban for rs-tasks
@@ -58,6 +58,39 @@ WIP 2/2
 
 Do not change any file when showing the board.
 
+## Dashboard (HTML)
+
+On "dashboard" (or "show me the situation in the browser"), generate a
+read-only HTML page of the whole task list with the bundled script. It works
+in `standalone` mode too: it never changes **Mode** and, without Kanban, it
+just leaves out the WIP limit.
+
+1. Run, from the project root (Node 18+ is needed):
+
+   ```
+   node <this skill's folder>/scripts/dashboard.mjs --dest <project root>
+   ```
+
+   `<this skill's folder>` is the folder that holds this `SKILL.md`. The script
+   does not depend on the folder it is started from, because `--dest` names
+   the project. Installed copies live at
+   `.claude/skills/rs-kanban/scripts/dashboard.mjs` or
+   `.github/skills/rs-kanban/scripts/dashboard.mjs`.
+2. It reads `.rs-task/config.md` and every file in **Task files**, and writes
+   `.rs-task/dashboard.html`. That is the only file it writes. It is
+   regenerated each time, so the project's `.gitignore` can list it.
+3. Tell the user the path of the file, and add `--open` if they want it opened
+   in the browser. `--watch` rebuilds it when a task file changes, and the page
+   reloads itself every few seconds.
+4. The page shows the counts, the WIP gauge, the board by column, what is
+   waiting for the user (`review`, `blocked`, open questions), the Jira keys if
+   tasks have a `**Jira**` field, and the constitution if one is registered.
+   Do not describe the whole page back to the user: give the path.
+
+If the command cannot run (no Node, no terminal, a permission was refused), say
+so and give the user the exact command to run themselves. If `config.md` is
+missing, the script says so: create the task list with `rs-tasks` first.
+
 ## Pick the next task
 
 On "next" or "pick the next task":
@@ -94,6 +127,8 @@ harness can start subagents:
 
 - `/rs-kanban enable`
 - `/rs-kanban board`
+- `/rs-kanban dashboard`
+- `/rs-kanban dashboard and open it`
 - `/rs-kanban next`
 - `/rs-kanban set WIP limit to 3`
 - `/rs-kanban set columns to idea, draft, review, published`

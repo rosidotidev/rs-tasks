@@ -55,7 +55,7 @@ English.
 | Skill | What it does | Required |
 |---|---|---|
 | `rs-tasks` | The core. Creates and maintains a task list (`taskNNN` IDs, statuses, open questions) and works on one task when you ask. Usable alone. | yes |
-| `rs-kanban` | Optional Kanban mode on top of `rs-tasks`: board view, WIP limit, "next task", custom columns, several tasks in parallel with subagents. | no |
+| `rs-kanban` | Optional Kanban mode on top of `rs-tasks`: board view, WIP limit, "next task", custom columns, an HTML dashboard of the current situation, several tasks in parallel with subagents. | no |
 | `rs-constitution` | Optional project rules (definition of done, conventions, things to avoid) in a short file that `rs-tasks` respects. | no |
 | `rs-handoff` | Writes `rs-handoff.md`, a summary of the session, so a fresh session can continue after `/clear`. Independent from the others. | no |
 
@@ -149,6 +149,7 @@ where they are.
 ```
 /rs-kanban enable
 /rs-kanban board
+/rs-kanban dashboard
 /rs-kanban next
 /rs-kanban set WIP limit to 3
 /rs-kanban set columns to idea, draft, review, published
@@ -159,6 +160,30 @@ Default columns: `open -> in progress -> review -> done` (plus `blocked`).
 The WIP limit (default 2) counts `in progress` and `review`, so work does not
 pile up waiting for you: finish before starting. `board` only shows, `next`
 proposes a task and starts it only if you agree.
+
+#### Dashboard
+
+`/rs-kanban dashboard` writes `.rs-task/dashboard.html`: one page, no server,
+that you open in the browser. It shows the counts, the WIP gauge, the board by
+column and, on the right, **what is waiting for you** (tasks to check, blocked
+tasks, open questions). Cards open to show description, `Done when` and open
+questions. It is read-only; run it again to refresh.
+
+![The dashboard generated from the demo project](assets/dashboard.png)
+
+It is a small Node script bundled in the skill (`scripts/dashboard.mjs`, Node
+18+, no dependencies), so it works from `.claude/skills/` and from
+`.github/skills/` alike, and it also works without Kanban mode (the WIP limit
+is just left out). You can run it by hand:
+
+```
+node .claude/skills/rs-kanban/scripts/dashboard.mjs --dest .        # or .github/skills/...
+node .claude/skills/rs-kanban/scripts/dashboard.mjs --dest . --open
+node .claude/skills/rs-kanban/scripts/dashboard.mjs --dest . --watch
+```
+
+The generated file is rebuilt every time: add `.rs-task/dashboard.html` to
+`.gitignore`.
 
 ### `rs-constitution`
 
@@ -211,7 +236,8 @@ Commit `.rs-task/` and the task files: they are the history of your work.
 |---|---|
 | `rs-skills/<name>/SKILL.md` | The skills: the single source, shipped by the installer. |
 | `bin/install.mjs` | The installer (Node 18+, no dependencies). |
-| `assets/` | The architecture sheets (SVG) used in this README. |
+| `test/` | Tests (`npm test`) and a demo project in `test/fixtures/demo` used for the dashboard screenshot. |
+| `assets/` | The architecture sheets (SVG) and the dashboard screenshot used in this README. |
 | `.rs-task/` | rs-task metadata of this project itself (it uses its own skills). |
 | `.claude/skills/`, `.github/skills/` | Installed skills used while working on this repository. |
 
