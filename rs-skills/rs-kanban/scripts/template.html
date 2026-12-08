@@ -176,6 +176,8 @@ if (!DATA) {
     return palette[(i - 1) % palette.length];
   };
   const textOn = c => (c === 'var(--ochre)' ? 'var(--ink)' : '#fff');
+  const num = v => typeof v === 'number' && isFinite(v);
+  const fmtDays = d => (num(d) && d >= 0 ? (d < 1 ? Math.round(d * 24) + ' h' : (Math.round(d * 10) / 10) + ' d') : null);
 
   const card = t => {
     const tags = [];
@@ -217,14 +219,16 @@ if (!DATA) {
     kpi.push(`<div class="kpi"><div class="label">IN PROGRESS</div><div class="value">${count('in progress')}</div><div class="hint">worked on now</div></div>`);
   }
   if (waitCol) kpi.push(`<div class="kpi ${count(waitCol) ? 'alert' : ''}"><div class="label">WAITING FOR YOU</div><div class="value">${count(waitCol)}</div><div class="hint">in ${esc(waitCol)} · only you set ${esc(lastCol)}</div></div>`);
-  if (extras.includes('blocked') || count('blocked')) kpi.push(`<div class="kpi"><div class="label">BLOCKED</div><div class="value" style="color:var(--red)">${count('blocked')}</div><div class="hint">need an unblock</div></div>`);
+  const blockedAges = T.filter(t => t.status === 'blocked').map(t => t.blockedDays).filter(num);
+  const oldestBlocked = blockedAges.length ? fmtDays(Math.max(...blockedAges)) : null;
+  if (extras.includes('blocked') || count('blocked')) kpi.push(`<div class="kpi"><div class="label">BLOCKED</div><div class="value" style="color:var(--red)">${count('blocked')}</div><div class="hint">${count('blocked') ? 'oldest blocked ' + (oldestBlocked || 'n/a') : 'need an unblock'}</div></div>`);
   kpi.push(`<div class="kpi"><div class="label">OPEN QUESTIONS</div><div class="value">${openQ}</div><div class="hint">asked when the task is worked on</div></div>`);
 
   // side panels
   const needs = [];
   if (full) needs.push(`<li><span class="what">WIP LIMIT REACHED</span>Finish or review something before starting new work.</li>`);
   if (waitCol) T.filter(t => t.status === waitCol).forEach(t => needs.push(`<li><span class="what">CHECK · SET ${esc(lastCol.toUpperCase())} OR SEND BACK</span><b>${esc(t.id)}</b> ${esc(t.title)}</li>`));
-  T.filter(t => t.status === 'blocked').forEach(t => needs.push(`<li><span class="what blk">UNBLOCK</span><b>${esc(t.id)}</b> ${esc(t.title)}${t.note ? `<br><span style="color:var(--muted);font-size:12px">${esc(t.note)}</span>` : ''}</li>`));
+  T.filter(t => t.status === 'blocked').forEach(t => needs.push(`<li><span class="what blk">UNBLOCK</span><b>${esc(t.id)}</b> ${esc(t.title)} <span style="color:var(--red);font-size:12px;font-weight:700">· ${num(t.blockedDays) ? 'blocked ' + fmtDays(t.blockedDays) : 'age n/a'}</span>${t.note ? `<br><span style="color:var(--muted);font-size:12px">${esc(t.note)}</span>` : ''}</li>`));
   T.filter(t => t.status === cols[0] && unanswered(t).length).forEach(t => needs.push(`<li><span class="what q">ANSWERS NEEDED</span><b>${esc(t.id)}</b> ${esc(t.title)}</li>`));
 
   const all = [...cols, ...extras];
@@ -237,7 +241,6 @@ if (!DATA) {
 
   // ---- metrics and report: every block is rendered on its own, a failure hides only that block
   const M = DATA.metrics || null;
-  const num = v => typeof v === 'number' && isFinite(v);
   const fmtMin = m => {
     if (!num(m) || m < 0) return null;
     m = Math.round(m);
@@ -247,7 +250,6 @@ if (!DATA) {
     const d = Math.floor(h / 24), hh = h % 24;
     return d + ' d' + (hh ? ' ' + hh + ' h' : '');
   };
-  const fmtDays = d => (num(d) && d >= 0 ? (d < 1 ? Math.round(d * 24) + ' h' : (Math.round(d * 10) / 10) + ' d') : null);
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const shortDay = k => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(k || ''); return m ? +m[2] + ' ' + MON[+m[1] - 1] : ''; };
@@ -299,7 +301,8 @@ if (!DATA) {
     tileGuard('WAITING FOR YOU', () => M.waiting.column
       ? { w: 'w4', value: String(M.waiting.count), hint: M.waiting.count ? (fmtDays(M.waiting.oldestDays) ? 'oldest waiting ' + fmtDays(M.waiting.oldestDays) + ' in ' : 'in ') + M.waiting.column : 'nothing in ' + M.waiting.column, acc: M.waiting.count ? 'var(--terra)' : 'var(--done)' }
       : { w: 'w4', value: null, hint: 'no review column' }),
-    tileGuard('BLOCKED · QUESTIONS', () => ({ w: 'w4', value: M.blocked + ' / ' + M.withQuestions, hint: 'blocked tasks / tasks with unanswered questions', acc: M.blocked ? 'var(--red)' : 'var(--slate)' })),
+    tileGuard('BLOCKED · QUESTIONS', () => ({ w: 'w4', value: M.blocked + ' / ' + M.withQuestions, hint: 'blocked tasks / tasks with unanswered questions', acc: M.blocked ? 'var(--red)' : 'var(--slate)',
+      extra: M.blocked ? '<div class="th" style="margin-top:4px">oldest blocked ' + esc(fmtDays(M.blockedOldestDays) || 'n/a') + '</div>' : '' })),
   ].join('');
 
   const chart = (title, sub, fn, empty, keys) => '<div class="chart"><div class="ch"><div><h3>' + esc(title) + '</h3><div class="cs">' + esc(sub || '') + '</div></div>' + (keys || '') + '</div>'

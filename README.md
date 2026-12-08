@@ -198,13 +198,15 @@ proposes a task and starts it only if you agree.
 `/rs-kanban dashboard` writes `.rs-task/dashboard.html`: one page, no server,
 that you open in the browser. It shows the counts, the WIP gauge, the board by
 column and, on the right, **what is waiting for you** (tasks to check, blocked
-tasks, open questions). Cards open to show description, `Done when` and open
+tasks with how long each has been blocked, open questions). Cards open to show description, `Done when` and open
 questions. Below the board, a **Metrics** strip (tasks done in the last 7 days,
 median lead time, average age of open tasks, WIP against the limit, tasks
-waiting for you with the oldest waiting time, blocked tasks and unanswered
-questions) and a **Report** with three charts (tasks per status, created vs done
+waiting for you with the oldest waiting time, blocked tasks with the oldest
+blocked time, and unanswered questions) and a **Report** with three charts (tasks per status, created vs done
 over 14 days, lead time of the last done tasks) are computed from the task files.
-Where data is missing (no `Done` date, old date-only tasks, no done task yet) a
+The blocked time is counted from the date written in the task's `Status` line,
+in any of the task files. Where data is missing (no `Done` date, no date in the
+`Status` of a blocked task, old date-only tasks, no done task yet) a
 block shows `n/a` or "not enough data yet" instead of failing. It is read-only;
 run it again to refresh.
 

@@ -83,10 +83,12 @@ just leaves out the WIP limit.
    in the browser. `--watch` rebuilds it when a task file changes, and the page
    reloads itself every few seconds.
 4. The page shows the counts, the WIP gauge, the board by column, what is
-   waiting for the user (`review`, `blocked`, open questions), the
-   constitution if one is registered, and below the board a Metrics strip
-   (throughput, median lead time, average age, WIP, waiting, blocked) and a
-   Report with three small charts. Missing data shows `n/a`, never an error.
+   waiting for the user (`review`, `blocked` with how long each has been
+   blocked, open questions), the constitution if one is registered, and below
+   the board a Metrics strip (throughput, median lead time, average age, WIP,
+   waiting, blocked with the oldest blocked time) and a Report with three small
+   charts. The blocked time comes from the date in the task's `**Status**`
+   line. Missing data shows `n/a`, never an error.
    Do not describe the whole page back to the user: give the path.
 
 If the command cannot run (no Node, no terminal, a permission was refused), say

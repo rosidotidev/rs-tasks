@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { parseConfig, parseTasks, leadTime, buildData, render, computeMetrics, parseNow } from '../rs-skills/rs-kanban/scripts/dashboard.mjs';
+import { spawnSync } from 'node:child_process';
+import { parseConfig, parseTasks, leadTime, buildData, render, computeMetrics, parseNow, noteAgeDays } from '../rs-skills/rs-kanban/scripts/dashboard.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DEMO = path.join(ROOT, 'fixtures', 'demo');
@@ -197,15 +198,17 @@ test('computeMetrics: missing data, done before creation, unknown status and no 
 });
 
 // Run the page script with a stub DOM and return the markup it builds.
-function runPage(data) {
-  const html = render(data);
+// 'app' holds the header, KPIs and side panels; 'board' and 'lane' hold the cards.
+function runHtml(html, id = 'app') {
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const el = () => new Proxy({ value: '', checked: false, style: {}, innerHTML: '', addEventListener() {} }, {});
   const els = {};
   const document = { getElementById: id => (els[id] ||= el()) };
   vm.runInNewContext(script, { document, isNaN, Date, String, Math, Array, Number, console });
-  return els.app.innerHTML;
+  return els[id].innerHTML;
 }
+
+const runPage = data => runHtml(render(data));
 
 test('the page renders the 6 tiles and 3 charts for the demo project', () => {
   const out = runPage(buildData(DEMO));
@@ -249,4 +252,157 @@ test('the committed example dashboard is what the demo fixture produces', () => 
   const saved = fs.readFileSync(path.join(DEMO, '.rs-task', 'dashboard.html'), 'utf8');
   assert.equal(norm(saved), norm(html),
     'regenerate with: cd test/fixtures/demo && node ../../../rs-skills/rs-kanban/scripts/dashboard.mjs --dest . --now "2026-12-08 12:30"');
+});
+
+// ---- age of blocked tasks, with tasks spread over more than one file (task008)
+
+const AT = parseNow('2026-12-08 12:00');
+
+// A project whose tasks live in two task files. A third file exists but is not
+// listed in the config, a fourth is listed but missing.
+function twoFileProject() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rs-dash-'));
+  fs.mkdirSync(path.join(tmp, '.rs-task'));
+  fs.mkdirSync(path.join(tmp, 'docs'));
+  fs.writeFileSync(path.join(tmp, '.rs-task', 'config.md'), [
+    '# rs-task configuration', '',
+    '- **Task folder**: docs', '- **Current file**: tasks-002.md',
+    '- **Task files**: tasks-001.md, tasks-002.md, tasks-004.md',
+    '- **Mode**: kanban', '- **Constitution**: none', '',
+    '## Kanban', '',
+    '- **Columns**: open → in progress → review → done', '- **Extra statuses**: blocked',
+    '- **WIP limit**: 2', '- **WIP counts**: in progress, review', '',
+  ].join('\n'));
+  const file = (name, rows) => fs.writeFileSync(path.join(tmp, 'docs', name),
+    rows.map(([id, stamp, title, status]) => `### [${id}] (${stamp}) ${title}\n\n- **Status**: ${status}\n`).join('\n'));
+  file('tasks-001.md', [
+    ['task001', '2026-11-10 09:00', 'Done in the old file', 'done (2026-11-12 10:00: ok)'],
+    ['task002', '2026-11-15 09:00', 'Catering quote', 'blocked (2026-11-20: no reply from the supplier)'],
+    ['task003', '2026-11-30 09:00', 'Price list', 'review (2026-12-01: ready)'],
+  ]);
+  file('tasks-002.md', [
+    ['task004', '2026-12-02 09:00', 'Venue access', 'blocked (2026-12-06 09:00: waiting for the badge)'],
+    ['task005', '2026-12-07 09:00', 'Slides', 'in progress (2026-12-07: started)'],
+    ['task006', '2026-12-07 10:00', 'Agenda', 'open'],
+    ['task007', '2026-12-07 11:00', 'Legal check', 'blocked: waiting for legal'],
+  ]);
+  file('tasks-003.md', [['task099', '2026-01-01 09:00', 'Never read', 'blocked (2026-01-01: not listed in Task files)']]);
+  return tmp;
+}
+
+test('noteAgeDays reads the date at the start of a Status note', () => {
+  assert.equal(noteAgeDays('2026-12-04: no reply from the supplier', AT), 4.5);
+  assert.equal(noteAgeDays('2026-12-08 06:00: started', AT), 0.25);
+  assert.equal(noteAgeDays('2026-12-08 12:00', AT), 0);
+  for (const bad of ['', undefined, null, 'waiting for legal', 'since 2026-12-04', '2026-12-20: in the future']) {
+    assert.equal(noteAgeDays(bad, AT), null, String(bad));
+  }
+});
+
+test('computeMetrics: the oldest blocked age comes from the Status dates; undated and future dates are ignored', () => {
+  const tasks = [
+    mk({ id: 'task001', status: 'blocked', note: '2026-11-28: waiting for the supplier' }), // 10.5 d
+    mk({ id: 'task002', status: 'blocked', note: '2026-12-05 12:00: waiting for access' }), // 3 d
+    mk({ id: 'task003', status: 'blocked', note: '' }),
+    mk({ id: 'task004', status: 'blocked', note: '2026-12-20: date in the future' }),
+    mk({ id: 'task005', status: 'review', note: '2026-11-01: not blocked, must not count' }),
+  ];
+  const m = computeMetrics(tasks, CFG, NOW);
+  assert.equal(m.blocked, 4);
+  assert.equal(m.blockedOldestDays, 10.5);
+  assert.equal(m.wip.now, 1); // only the review task: blocked tasks are outside the WIP limit
+  assert.equal(computeMetrics(tasks.slice(2, 4), CFG, NOW).blockedOldestDays, null);
+  assert.equal(computeMetrics([mk({ status: 'open' })], CFG, NOW).blockedOldestDays, null);
+  assert.equal(computeMetrics([], CFG, NOW).blockedOldestDays, null);
+});
+
+test('buildData merges the tasks of every listed file in ID order and ignores unlisted files', () => {
+  const tmp = twoFileProject();
+  const d = buildData(tmp, { now: AT });
+  assert.deepEqual(d.tasks.map(t => [t.id, t.file]), [
+    ['task001', 'tasks-001.md'], ['task002', 'tasks-001.md'], ['task003', 'tasks-001.md'],
+    ['task004', 'tasks-002.md'], ['task005', 'tasks-002.md'], ['task006', 'tasks-002.md'], ['task007', 'tasks-002.md'],
+  ]);
+  assert.deepEqual(d.missing, ['tasks-004.md']);
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('blocked tasks of both files get their age from the Status date, and WIP does not count them', () => {
+  const tmp = twoFileProject();
+  const d = buildData(tmp, { now: AT });
+  const blocked = d.tasks.filter(t => t.status === 'blocked').map(t => [t.id, t.file, t.blockedDays]);
+  assert.deepEqual(blocked, [['task002', 'tasks-001.md', 18.5], ['task004', 'tasks-002.md', 2.125], ['task007', 'tasks-002.md', null]]);
+  assert.ok(d.tasks.filter(t => t.status !== 'blocked').every(t => !('blockedDays' in t)));
+  assert.equal(d.metrics.blocked, 3);
+  assert.equal(d.metrics.blockedOldestDays, 18.5); // the task in the older file is the oldest
+  assert.equal(d.metrics.wip.now, 2); // task003 (review, file 1) + task005 (in progress, file 2); the 3 blocked are outside
+  assert.equal(d.metrics.waiting.count, 1);
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('the page lists the blocked tasks of both files with their age, and the oldest in two places', () => {
+  const tmp = twoFileProject();
+  const html = render(buildData(tmp, { now: AT }));
+  const out = runHtml(html);
+  const items = out.split('<li>').filter(s => s.includes('UNBLOCK'));
+  assert.equal(items.length, 3);
+  const item = id => items.find(s => s.includes('<b>' + id + '</b>'));
+  assert.ok(item('task002').includes('Catering quote') && item('task002').includes('blocked 18.5 d'));
+  assert.ok(item('task004').includes('Venue access') && item('task004').includes('blocked 2.1 d'));
+  assert.ok(item('task007').includes('Legal check') && item('task007').includes('age n/a'));
+  assert.equal((out.match(/oldest blocked 18\.5 d/g) || []).length, 2); // the BLOCKED card and the metrics tile
+  // every card names the file its task comes from
+  const cards = Object.fromEntries((runHtml(html, 'board') + runHtml(html, 'lane')).split('<details').slice(1)
+    .map(c => [c.match(/<div class="id">(task\d+)/)[1], c.match(/<h4>FILE<\/h4><div>([^<]+)<\/div>/)[1]]));
+  assert.deepEqual(cards, {
+    task001: 'tasks-001.md', task002: 'tasks-001.md', task003: 'tasks-001.md',
+    task004: 'tasks-002.md', task005: 'tasks-002.md', task006: 'tasks-002.md', task007: 'tasks-002.md',
+  });
+  assert.ok(!out.includes('task099') && !out.includes('Never read'));
+  assert.ok(!/NaN|undefined|Invalid Date/.test(out));
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('the page says n/a when no blocked task has a valid date, and shows nothing when none is blocked', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rs-dash-'));
+  fs.mkdirSync(path.join(tmp, '.rs-task'));
+  fs.writeFileSync(path.join(tmp, '.rs-task', 'config.md'), '- **Task files**: t.md\n- **Mode**: kanban\n');
+  fs.writeFileSync(path.join(tmp, 't.md'), [
+    '### [task001] (2026-12-01) No date', '', '- **Status**: blocked', '',
+    '### [task002] (2026-12-01) Future date', '', '- **Status**: blocked (2026-12-30: later)', '',
+  ].join('\n'));
+  let out = runPage(buildData(tmp, { now: AT }));
+  assert.equal((out.match(/age n\/a/g) || []).length, 2);
+  assert.equal((out.match(/oldest blocked n\/a/g) || []).length, 2);
+  assert.ok(!/NaN|undefined|Invalid Date/.test(out));
+  fs.writeFileSync(path.join(tmp, 't.md'), '### [task001] (2026-12-01) Fine\n\n- **Status**: open\n');
+  out = runPage(buildData(tmp, { now: AT }));
+  assert.ok(!out.includes('UNBLOCK') && !out.includes('oldest blocked'));
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('the page keeps the per-task ages when the metrics are unavailable', () => {
+  const tmp = twoFileProject();
+  const data = buildData(tmp, { now: AT });
+  data.metrics = null;
+  const out = runPage(data);
+  assert.ok(out.includes('blocked 18.5 d') && out.includes('oldest blocked 18.5 d'));
+  fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('the demo page shows how long the catering task has been blocked', () => {
+  const out = runPage(buildData(DEMO, { now: parseNow('2026-12-08 12:30') }));
+  assert.ok(out.includes('blocked 4.5 d'));
+  assert.equal((out.match(/oldest blocked 4\.5 d/g) || []).length, 2);
+});
+
+test('the command line writes the dashboard with the blocked ages of both files', () => {
+  const tmp = twoFileProject();
+  const script = path.join(ROOT, '..', 'rs-skills', 'rs-kanban', 'scripts', 'dashboard.mjs');
+  const r = spawnSync(process.execPath, [script, '--dest', tmp, '--now', '2026-12-08 12:00'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /7 task\(s\).*task file not found: tasks-004\.md/);
+  const out = runHtml(fs.readFileSync(path.join(tmp, '.rs-task', 'dashboard.html'), 'utf8'));
+  assert.ok(out.includes('blocked 18.5 d') && out.includes('blocked 2.1 d') && out.includes('age n/a'));
+  fs.rmSync(tmp, { recursive: true, force: true });
 });

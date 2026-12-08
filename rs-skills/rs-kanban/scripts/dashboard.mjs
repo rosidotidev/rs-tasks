@@ -85,6 +85,18 @@ export function stampMs(x) {
 }
 
 const MIN = 60000, DAY = 86400000;
+
+// Local wall-clock time as ms, in the same zone-less scale as the task stamps.
+const wallMs = n => Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes());
+
+// Days from the date that starts a Status note ("2026-12-04: reason", with or without a time) to now.
+// null when the note has no valid date or the date lies in the future.
+export function noteAgeDays(note, now = new Date()) {
+  const a = stampMs(note);
+  const n = now instanceof Date && !isNaN(now) ? now : new Date();
+  const nowMs = wallMs(n);
+  return a !== null && a <= nowMs ? (nowMs - a) / DAY : null;
+}
 const dayKey = ms => new Date(ms).toISOString().slice(0, 10);
 const median = a => {
   if (!a.length) return null;
@@ -103,7 +115,7 @@ export function computeMetrics(tasks, config = {}, now = new Date()) {
   const wipCols = config.mode === 'kanban' && Array.isArray(config.wipCounts) ? config.wipCounts : [];
   // "now" as local wall-clock time in the same zone-less scale as the task stamps.
   const n = now instanceof Date && !isNaN(now) ? now : new Date();
-  const nowMs = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes());
+  const nowMs = wallMs(n);
   const created = t => stampMs((t.date || '') + (t.time ? ' ' + t.time : ''));
   const closedMs = t => (t.status === lastCol ? stampMs(t.closed) : null);
 
@@ -123,6 +135,8 @@ export function computeMetrics(tasks, config = {}, now = new Date()) {
 
   const waiting = waitCol ? list.filter(t => t.status === waitCol) : [];
   const waits = waiting.map(t => stampMs(t.note)).filter(a => a !== null && a <= nowMs).map(a => (nowMs - a) / DAY);
+
+  const blockedAges = list.filter(t => t.status === 'blocked').map(t => noteAgeDays(t.note, n)).filter(a => a !== null);
 
   const seen = [...cols, ...extras];
   list.forEach(t => { if (t.status && !seen.includes(t.status)) seen.push(t.status); });
@@ -148,6 +162,7 @@ export function computeMetrics(tasks, config = {}, now = new Date()) {
     wip: { now: list.filter(t => wipCols.includes(t.status)).length, limit: config.mode === 'kanban' && config.wip > 0 ? config.wip : null },
     waiting: { column: waitCol, count: waiting.length, oldestDays: waits.length ? Math.max(...waits) : null },
     blocked: list.filter(t => t.status === 'blocked').length,
+    blockedOldestDays: blockedAges.length ? Math.max(...blockedAges) : null,
     withQuestions: list.filter(t => t.status !== lastCol && (t.questions || []).some(q => !/^answered\b/i.test(q))).length,
     statusCounts,
     daily,
@@ -253,6 +268,7 @@ export function buildData(dest, { now = new Date() } = {}) {
     tasks.push(...parseTasks(fs.readFileSync(found, 'utf8'), f));
   }
   tasks.sort((a, b) => parseInt(a.id.slice(4), 10) - parseInt(b.id.slice(4), 10));
+  for (const t of tasks) if (t.status === 'blocked') t.blockedDays = noteAgeDays(t.note, now);
   return {
     project: path.basename(path.resolve(dest)),
     generated: localIso(now),
