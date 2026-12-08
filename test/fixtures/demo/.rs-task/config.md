@@ -3,13 +3,10 @@
 - **Task folder**: docs
 - **Current file**: tasks.md
 - **Task files**: tasks.md
-- **Last ID**: task016
+- **Last ID**: task019
 - **Mode**: kanban
 - **Constitution**: docs/constitution.md
 - **Rollover limit**: 30
-
-## Jira
-- **Jira project**: OPS
 
 ## Kanban
 

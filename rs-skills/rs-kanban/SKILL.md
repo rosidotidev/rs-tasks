@@ -83,8 +83,10 @@ just leaves out the WIP limit.
    in the browser. `--watch` rebuilds it when a task file changes, and the page
    reloads itself every few seconds.
 4. The page shows the counts, the WIP gauge, the board by column, what is
-   waiting for the user (`review`, `blocked`, open questions), the Jira keys if
-   tasks have a `**Jira**` field, and the constitution if one is registered.
+   waiting for the user (`review`, `blocked`, open questions), the
+   constitution if one is registered, and below the board a Metrics strip
+   (throughput, median lead time, average age, WIP, waiting, blocked) and a
+   Report with three small charts. Missing data shows `n/a`, never an error.
    Do not describe the whole page back to the user: give the path.
 
 If the command cannot run (no Node, no terminal, a permission was refused), say

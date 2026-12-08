@@ -68,6 +68,16 @@ combination.
 
 ## Install
 
+There are two ways to install the skills. Both end with the same result: the
+skill folders sit in the skills directory of your harness.
+
+| Harness | Skills directory in your project | User-wide |
+|---|---|---|
+| Claude Code | `.claude/skills/<name>/` | `~/.claude/skills/<name>/` (`%USERPROFILE%\.claude\skills\` on Windows) |
+| GitHub Copilot | `.github/skills/<name>/` | |
+
+### Method 1: automatic, with `npx`
+
 Requires Node 18+. Run it in the root of **your project**:
 
 ```
@@ -76,8 +86,8 @@ npx github:rosidotidev/rs-tasks --target claude       # Claude Code only
 npx github:rosidotidev/rs-tasks --skills rs-tasks     # only some skills
 ```
 
-From a local clone of this repository, skills are linked instead of copied, so
-edits here are picked up at once:
+From a local clone of this repository you can run the same installer; skills
+are linked instead of copied, so edits here are picked up at once:
 
 ```
 node bin/install.mjs --dest ../my-project
@@ -95,8 +105,29 @@ node bin/install.mjs --dest ../my-project
 On Windows without Developer Mode a symbolic link is not allowed: the installer
 falls back to a copy and says so.
 
-Want `rs-handoff` in all your projects? Copy `rs-skills/rs-handoff` to
-`~/.claude/skills/` (or `%USERPROFILE%\.claude\skills\` on Windows).
+### Method 2: manual, from a clone
+
+1. Clone this repository.
+2. Copy each skill folder you want from `rs-skills/<name>/` into the skills
+   directory of your harness (table above), keeping the folder name:
+
+   | Copy from | To (Claude Code) | To (GitHub Copilot) |
+   |---|---|---|
+   | `rs-skills/rs-tasks/` | `.claude/skills/rs-tasks/` | `.github/skills/rs-tasks/` |
+   | `rs-skills/rs-kanban/` | `.claude/skills/rs-kanban/` | `.github/skills/rs-kanban/` |
+   | `rs-skills/rs-constitution/` | `.claude/skills/rs-constitution/` | `.github/skills/rs-constitution/` |
+   | `rs-skills/rs-handoff/` | `.claude/skills/rs-handoff/` | `.github/skills/rs-handoff/` |
+
+Copy each folder **whole**: `rs-kanban` also contains `scripts/` (the
+dashboard). Node is not needed for the copy; only the dashboard script needs
+Node 18+. Want `rs-handoff` in all your projects? Copy it to the user-wide
+directory instead.
+
+### Which one?
+
+Use `npx` when you want it quick and repeatable (`--force` updates later).
+Use the manual copy when you cannot or do not want to run Node at install time,
+or want to pick and adapt the files yourself.
 
 ## Quick start
 
@@ -127,9 +158,10 @@ Three steps are enough:
 A task looks like this:
 
 ```markdown
-### [task012] (2026-12-06) Rename the Java packages
+### [task012] (2026-12-06 14:32) Rename the Java packages
 
 - **Status**: open
+- **Done**: none
 - **Description**: goal, scope and expected outcome, written so the task can be done without reading the others.
 - **Done when**: 1-3 checkable criteria.
 - **Supersedes**: none
@@ -141,7 +173,7 @@ A task looks like this:
 
 Statuses: `open`, `in progress`, `review`, `done`, `blocked`. The assistant
 works on a task **only when you ask**, ends in `review` or `blocked`, and never
-sets `done`. When a file passes 30 tasks a new one is started; old tasks stay
+sets `done`. When you move a task to `done` the assistant records the date and time in `Done`, and the dashboard shows the lead time. When a file passes 30 tasks a new one is started; old tasks stay
 where they are.
 
 ### `rs-kanban`
@@ -167,9 +199,18 @@ proposes a task and starts it only if you agree.
 that you open in the browser. It shows the counts, the WIP gauge, the board by
 column and, on the right, **what is waiting for you** (tasks to check, blocked
 tasks, open questions). Cards open to show description, `Done when` and open
-questions. It is read-only; run it again to refresh.
+questions. Below the board, a **Metrics** strip (tasks done in the last 7 days,
+median lead time, average age of open tasks, WIP against the limit, tasks
+waiting for you with the oldest waiting time, blocked tasks and unanswered
+questions) and a **Report** with three charts (tasks per status, created vs done
+over 14 days, lead time of the last done tasks) are computed from the task files.
+Where data is missing (no `Done` date, old date-only tasks, no done task yet) a
+block shows `n/a` or "not enough data yet" instead of failing. It is read-only;
+run it again to refresh.
 
 ![The dashboard generated from the demo project](assets/dashboard.png)
+
+The page above is the permanent example in `test/fixtures/demo/.rs-task/dashboard.html`, built from the demo fixture at a fixed time (`--now "2026-12-08 12:30"`) so it never changes by itself; a test fails if it no longer matches the fixture.
 
 It is a small Node script bundled in the skill (`scripts/dashboard.mjs`, Node
 18+, no dependencies), so it works from `.claude/skills/` and from
@@ -238,8 +279,9 @@ Commit `.rs-task/` and the task files: they are the history of your work.
 | `bin/install.mjs` | The installer (Node 18+, no dependencies). |
 | `test/` | Tests (`npm test`) and a demo project in `test/fixtures/demo` used for the dashboard screenshot. |
 | `assets/` | The architecture sheets (SVG) and the dashboard screenshot used in this README. |
-| `.rs-task/` | rs-task metadata of this project itself (it uses its own skills). |
-| `.claude/skills/`, `.github/skills/` | Installed skills used while working on this repository. |
+| `LICENSE`, `package.json` | License and npm manifest (`bin` and `rs-skills` are what `npx` ships). |
+
+Not committed (see `.gitignore`): `.claude/skills/` and `.github/skills/` (developers install them locally with `node bin/install.mjs --dest .`), this project's own `.rs-task/` and `dev/` task files, handoff notes.
 
 ## License
 

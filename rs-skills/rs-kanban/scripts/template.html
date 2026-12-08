@@ -58,7 +58,7 @@
   .card .title{font-weight:600;margin-top:2px;line-height:1.3;overflow-wrap:anywhere}
   .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
   .tag{font-family:var(--mono);font-size:10.5px;font-weight:700;border-radius:4px;padding:2px 6px;background:#EEE7D8;color:var(--ink)}
-  .tag.jira{background:#DCE8F5;color:#1D4F85} .tag.q{background:#FBE9C4;color:var(--ochre-d)}
+  .tag.q{background:#FBE9C4;color:var(--ochre-d)}
   .tag.wait{background:var(--blue);color:#fff} .tag.st{background:var(--red);color:#fff}
   .body{border-top:1px dashed var(--line);padding:9px 10px 11px;font-size:12.5px;color:#2A3646;overflow-wrap:anywhere}
   .body h4{margin:8px 0 3px;font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.05em}
@@ -82,6 +82,64 @@
   .bar span{display:block}
   .legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;color:var(--muted)}
   .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+  .metrics{margin-top:42px;--done:#0B7A52;--made:#5E8ED0}
+  .sec{display:flex;align-items:baseline;gap:12px;margin:0 0 16px}
+  .sec h2{font-family:var(--serif);font-size:26px;letter-spacing:0;color:var(--ink);margin:0}
+  .sec span{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  .tiles{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-bottom:38px}
+  .w6{grid-column:span 6} .w4{grid-column:span 4} .w3{grid-column:span 3}
+  @media (max-width:1000px){.w6,.w4,.w3{grid-column:span 6}}
+  @media (max-width:640px){.w6,.w4,.w3{grid-column:span 12}}
+  .tile{position:relative;overflow:hidden;border-radius:20px;padding:22px 26px 20px;min-width:0;border:1px solid color-mix(in srgb,var(--acc) 22%,#fff);
+    background:linear-gradient(150deg,#fff 40%,color-mix(in srgb,var(--acc) 15%,#fff));
+    box-shadow:0 1px 0 rgba(30,42,58,.04),0 18px 34px -22px color-mix(in srgb,var(--acc) 70%,transparent)}
+  .tile::after{content:"";position:absolute;right:-46px;top:-46px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--acc) 30%,transparent),transparent 68%);pointer-events:none}
+  .tl{position:relative;font-family:var(--mono);font-size:10.5px;font-weight:700;color:color-mix(in srgb,var(--acc) 70%,var(--ink));letter-spacing:.11em}
+  .tv{position:relative;font-family:'Segoe UI Variable Display','Segoe UI',Helvetica,Arial,sans-serif;color:var(--ink);line-height:1;margin-top:12px;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 4px}
+  .tv b{font-size:64px;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+  .tv small{font-size:20px;color:var(--acc);font-weight:800;margin:0 10px 0 2px;letter-spacing:0}
+  .hero .tv b{font-size:96px}
+  .tv.na{font-size:24px;color:var(--slate);padding:14px 0 6px;font-style:italic;font-weight:400}
+  .th{position:relative;font-size:13px;color:var(--muted);margin-top:10px}
+  .spark{position:relative;display:block;width:calc(100% + 52px);height:74px;margin:14px -26px -20px}
+  .gauge{position:relative;display:flex;gap:8px;margin-top:16px}
+  .gauge span{flex:1;height:12px;border-radius:999px;background:rgba(30,42,58,.1)}
+  .gauge span.on{background:linear-gradient(90deg,#F0C060,var(--ochre))} .gauge span.full{background:linear-gradient(90deg,#D96A4F,var(--terra))}
+  .range{position:relative;display:flex;justify-content:space-between;gap:8px;margin-top:16px;padding-top:12px;border-top:1px dashed rgba(30,42,58,.18);font-size:11.5px;color:var(--muted)}
+  .range b{color:var(--ink);font-weight:700}
+  .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
+  .chart{background:linear-gradient(180deg,#fff,#FCFAF5);border:1px solid var(--line);border-radius:20px;padding:22px 24px 20px;min-width:0;box-shadow:0 1px 0 rgba(30,42,58,.04),0 18px 34px -24px rgba(30,42,58,.35)}
+  .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:18px}
+  .chart h3{font-family:var(--serif);font-size:19px;margin:0;color:var(--ink)}
+  .cs{font-size:12px;color:var(--muted);margin-top:3px}
+  .keys{display:flex;gap:12px;font-size:12px;color:var(--ink);white-space:nowrap}
+  .keys i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+  .chart svg{width:100%;height:auto;display:block;overflow:visible}
+  .chart svg text{font-family:var(--mono);font-size:9.5px;fill:var(--muted)}
+  .chart svg text.today{fill:var(--ink);font-weight:700}
+  .dg .guide{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;opacity:0}
+  .dg:hover .guide{opacity:.45}
+  .donut{display:flex;align-items:center;gap:22px}
+  .donut svg{width:150px;flex:none}
+  .donut .dn{font-family:var(--sans);font-size:34px;font-weight:800;fill:var(--ink)}
+  .donut .dl{font-size:9px;letter-spacing:.1em;text-transform:uppercase}
+  .donut .arc{transition:stroke-width .15s}.donut .arc:hover{stroke-width:20}
+  .donut ul{list-style:none;margin:0;padding:0;flex:1;min-width:0}
+  .donut li{display:grid;grid-template-columns:12px 1fr auto 40px;align-items:center;gap:8px;padding:6px 0;font-size:13px;border-bottom:1px dashed var(--line)}
+  .donut li:last-child{border:0}
+  .donut li i{width:12px;height:12px;border-radius:4px}
+  .donut li b{font-size:15px} .donut li em{font-style:normal;color:var(--muted);font-size:11.5px;text-align:right}
+  .hb{position:relative;display:grid;gap:12px}
+  .hmark{position:relative;height:18px;margin:0 78px 0 96px}
+  .hmark span{position:absolute;transform:translateX(-50%);font-family:var(--mono);font-size:10px;font-weight:700;color:var(--ink);background:var(--ink);color:#fff;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .hr{display:grid;grid-template-columns:86px 1fr 68px;align-items:center;gap:10px}
+  .hl{font-family:var(--mono);font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ht{position:relative;height:20px;border-radius:8px;background:#F1EBDD}
+  .hf{display:block;height:100%;border-radius:8px;min-width:8px;background:linear-gradient(90deg,#4FB38A,var(--done));box-shadow:0 6px 12px -8px var(--done)}
+  .hr:hover .hf{filter:brightness(1.12)}
+  .med{position:absolute;top:-30px;bottom:-5px;width:0;border-left:2px dashed var(--ink);opacity:.5;pointer-events:none}
+  .hv{font-family:var(--mono);font-size:12px;color:var(--ink);font-weight:700;white-space:nowrap;text-align:right}
+  .chart .nodata,.unavail{font-size:12.5px;color:var(--slate);text-align:center;padding:26px 6px;border:1.5px dashed var(--line);border-radius:12px}
   footer{margin-top:26px;border-top:1px solid var(--ink);padding-top:10px;font-family:var(--mono);font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   @media (max-width:1100px){.layout{grid-template-columns:1fr}.board{grid-template-columns:repeat(2,1fr)!important}}
 </style>
@@ -123,13 +181,13 @@ if (!DATA) {
     const tags = [];
     if (t.status === waitCol) tags.push('<span class="tag wait">waiting for you</span>');
     if (extras.includes(t.status) && extras.length > 1) tags.push(`<span class="tag st">${esc(t.status)}</span>`);
-    if (t.jira) tags.push(`<span class="tag jira">${esc(t.jira)}</span>`);
     const u = unanswered(t).length;
     if (u) tags.push(`<span class="tag q">${u} open question${u > 1 ? 's' : ''}</span>`);
-    const search = (t.id + ' ' + t.title + ' ' + (t.jira || '')).toLowerCase();
+    const search = (t.id + ' ' + t.title).toLowerCase();
     return `<details class="card ${t.status === lastCol ? 'last' : ''}" style="border-left-color:${colorOf(t.status)}" data-search="${esc(search)}" data-q="${u ? 1 : 0}" data-st="${esc(t.status)}">
-      <summary><div class="id">${esc(t.id)}${t.date ? ' · ' + esc(t.date) : ''}</div><div class="title">${esc(t.title)}</div><div class="tags">${tags.join('')}</div></summary>
+      <summary><div class="id">${esc(t.id)}${t.date ? ' · ' + esc(t.date + (t.time ? ' ' + t.time : '')) : ''}</div><div class="title">${esc(t.title)}</div><div class="tags">${tags.join('')}</div></summary>
       <div class="body">
+        ${t.lead ? `<h4>LEAD TIME</h4><div>${esc(t.lead)} (done ${esc(t.closed)})</div>` : ''}
         ${t.note ? `<h4>LAST STATUS NOTE</h4><div>${esc(t.note)}</div>` : ''}
         ${t.desc ? `<h4>DESCRIPTION</h4><div>${esc(t.desc)}</div>` : ''}
         ${t.done.length ? `<h4>DONE WHEN</h4><ul>${t.done.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
@@ -139,11 +197,9 @@ if (!DATA) {
   };
 
   // header
-  const hasJira = !!C.jira || T.some(t => t.jira);
   const file = (C.taskFolder && C.taskFolder !== '.' ? C.taskFolder + '/' : '') + (C.currentFile || '');
   const chips = `<span class="chip ${kanban ? 'kanban' : ''}">mode: ${esc(C.mode)}</span>` +
-    (DATA.constitution ? '<span class="chip const">constitution on</span>' : '<span class="chip off">no constitution</span>') +
-    (hasJira ? `<span class="chip">Jira${C.jira ? ' ' + esc(C.jira) : ''}</span>` : '');
+    (DATA.constitution ? '<span class="chip const">constitution on</span>' : '<span class="chip off">no constitution</span>');
   const gen = new Date(DATA.generated);
   const genTxt = isNaN(gen) ? '' : gen.toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'});
 
@@ -179,6 +235,123 @@ if (!DATA) {
     : !K.found ? `<div class="panel off"><h2>RULES</h2><div style="font-size:13px"><b>${esc(K.path)}</b><br>file not found</div></div>`
     : `<div class="panel"><h2>RULES</h2><div style="font-size:13px"><b>${esc(K.path)}</b><br><span style="color:var(--muted)">${K.rules} rule${K.rules === 1 ? '' : 's'} · ${K.changes} change${K.changes === 1 ? '' : 's'} logged · read before every task</span></div></div>`;
 
+  // ---- metrics and report: every block is rendered on its own, a failure hides only that block
+  const M = DATA.metrics || null;
+  const num = v => typeof v === 'number' && isFinite(v);
+  const fmtMin = m => {
+    if (!num(m) || m < 0) return null;
+    m = Math.round(m);
+    if (m < 60) return m + ' min';
+    const h = Math.floor(m / 60), r = m % 60;
+    if (h < 24) return h + ' h' + (r ? ' ' + r + ' min' : '');
+    const d = Math.floor(h / 24), hh = h % 24;
+    return d + ' d' + (hh ? ' ' + hh + ' h' : '');
+  };
+  const fmtDays = d => (num(d) && d >= 0 ? (d < 1 ? Math.round(d * 24) + ' h' : (Math.round(d * 10) / 10) + ' d') : null);
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const shortDay = k => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(k || ''); return m ? +m[2] + ' ' + MON[+m[1] - 1] : ''; };
+  // big number with small coloured units: "1 d 7 h" -> <b>1</b><small>d</small> <b>7</b><small>h</small>
+  const fancy = s => esc(s).replace(/(\d+(?:\.\d+)?)|([^\d]+)/g, (_, n, t) => n ? '<b>' + n + '</b>' : '<small>' + t + '</small>');
+  const guard = (name, fn) => {
+    try { const out = fn(); return out == null ? '<div class="unavail">' + esc(name) + ': unavailable</div>' : out; }
+    catch (e) { return '<div class="unavail">' + esc(name) + ': unavailable</div>'; }
+  };
+  const NA = 'not enough data yet';
+  const safe = f => { try { return f() || ''; } catch (e) { return ''; } };
+  const tile = o => '<div class="tile ' + (o.w || 'w4') + '" style="--acc:' + (o.acc || 'var(--slate)') + '"><div class="tl">' + esc(o.label) + '</div>'
+    + (o.value == null ? '<div class="tv na">n/a</div>' : '<div class="tv">' + fancy(o.value) + '</div>')
+    + '<div class="th">' + esc(o.hint) + '</div>' + (o.extra || '') + '</div>';
+  const tileGuard = (label, fn) => guard(label, () => { const o = fn(); return o ? tile(Object.assign({ label }, o)) : null; });
+
+  // smooth curve through points (x, y); y is clamped so the curve never dips below the baseline
+  const curve = (pts, lo, hi) => {
+    let d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const cl = v => Math.min(hi, Math.max(lo, v));
+      d += ' C' + (p1[0] + (p2[0] - p0[0]) / 6) + ' ' + cl(p1[1] + (p2[1] - p0[1]) / 6) + ' ' + (p2[0] - (p3[0] - p1[0]) / 6) + ' ' + cl(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + p2[0] + ' ' + p2[1];
+    }
+    return d;
+  };
+  const areaSpark = (rows, id) => {
+    const w = 320, h = 74, max = Math.max(1, ...rows), step = w / (rows.length - 1);
+    const pts = rows.map((v, i) => [i * step, h - 8 - v / max * (h - 22)]);
+    const line = curve(pts, 6, h - 8);
+    return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--done)" stop-opacity=".38"/><stop offset="1" stop-color="var(--done)" stop-opacity="0"/></linearGradient></defs>'
+      + '<path d="' + line + ' L' + w + ' ' + h + ' L0 ' + h + ' Z" fill="url(#' + id + ')"/><path d="' + line + '" fill="none" stroke="var(--done)" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+  };
+  const gauge = (n, limit) => '<div class="gauge">' + Array.from({ length: limit }, (_, i) => '<span class="' + (i < n ? (n >= limit ? 'full' : 'on') : '') + '"></span>').join('') + '</div>';
+
+  const tiles = [
+    tileGuard('THROUGHPUT · LAST 7 DAYS', () => num(M.throughput7)
+      ? { w: 'w6 hero', value: String(M.throughput7), hint: M.throughput7 === 1 ? 'task done this week · daily trend over 14 days' : 'tasks done this week · daily trend over 14 days', acc: 'var(--done)', extra: areaSpark(M.daily.map(x => x.done), 'gSpark') }
+      : { w: 'w6 hero', value: null, hint: NA }),
+    tileGuard('MEDIAN LEAD TIME', () => {
+      const v = fmtMin(M.medianLeadMinutes), mins = M.leads.map(l => l.minutes);
+      const range = mins.length > 1 ? '<div class="range"><span>fastest <b>' + esc(fmtMin(Math.min(...mins))) + '</b></span><span>slowest <b>' + esc(fmtMin(Math.max(...mins))) + '</b></span></div>' : '';
+      return { w: 'w3', value: v, hint: v ? 'creation to done · ' + plural(M.leadCount, 'task') : 'needs a done task with a Done date', acc: 'var(--blue)', extra: range };
+    }),
+    tileGuard('AVERAGE AGE', () => { const v = fmtDays(M.avgAgeDays); return { w: 'w3', value: v, hint: v ? 'across ' + plural(M.openCount, 'task') + ' not done' : NA, acc: 'var(--ochre)' }; }),
+    tileGuard('WIP VS LIMIT', () => M.wip.limit
+      ? { w: 'w4', value: M.wip.now + ' / ' + M.wip.limit, hint: M.wip.now >= M.wip.limit ? 'at the limit: finish before starting' : 'room for more work', acc: M.wip.now >= M.wip.limit ? 'var(--terra)' : 'var(--ochre)', extra: gauge(M.wip.now, M.wip.limit) }
+      : { w: 'w4', value: num(M.wip.now) ? String(M.wip.now) : null, hint: 'no WIP limit (Kanban mode off)' }),
+    tileGuard('WAITING FOR YOU', () => M.waiting.column
+      ? { w: 'w4', value: String(M.waiting.count), hint: M.waiting.count ? (fmtDays(M.waiting.oldestDays) ? 'oldest waiting ' + fmtDays(M.waiting.oldestDays) + ' in ' : 'in ') + M.waiting.column : 'nothing in ' + M.waiting.column, acc: M.waiting.count ? 'var(--terra)' : 'var(--done)' }
+      : { w: 'w4', value: null, hint: 'no review column' }),
+    tileGuard('BLOCKED · QUESTIONS', () => ({ w: 'w4', value: M.blocked + ' / ' + M.withQuestions, hint: 'blocked tasks / tasks with unanswered questions', acc: M.blocked ? 'var(--red)' : 'var(--slate)' })),
+  ].join('');
+
+  const chart = (title, sub, fn, empty, keys) => '<div class="chart"><div class="ch"><div><h3>' + esc(title) + '</h3><div class="cs">' + esc(sub || '') + '</div></div>' + (keys || '') + '</div>'
+    + guard(title, () => fn() || '<div class="nodata">' + esc(empty || NA) + '</div>') + '</div>';
+
+  // donut: one arc per status, total in the middle, legend beside it
+  const donut = rows => {
+    const total = rows.reduce((n, r) => n + r.count, 0), R = 52, C = 2 * Math.PI * R, gap = rows.filter(r => r.count).length > 1 ? 3 : 0;
+    let off = 0;
+    const arcs = rows.filter(r => r.count).map(r => {
+      const len = r.count / total * C, a = '<circle class="arc" cx="70" cy="70" r="' + R + '" fill="none" stroke="' + colorOf(r.status) + '" stroke-width="16" stroke-dasharray="' + Math.max(0.1, len - gap) + ' ' + C + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 70 70)"><title>' + esc(r.status + ': ' + plural(r.count, 'task') + ' (' + Math.round(r.count / total * 100) + '%)') + '</title></circle>';
+      off += len; return a;
+    }).join('');
+    const legend = rows.map(r => '<li><i style="background:' + colorOf(r.status) + '"></i><span>' + esc(r.status) + '</span><b>' + r.count + '</b><em>' + Math.round(r.count / total * 100) + '%</em></li>').join('');
+    return '<div class="donut"><svg viewBox="0 0 140 140" role="img" aria-label="Tasks per status"><circle cx="70" cy="70" r="' + R + '" fill="none" stroke="#F1EBDD" stroke-width="16"/>' + arcs
+      + '<text x="70" y="72" text-anchor="middle" class="dn">' + total + '</text><text x="70" y="90" text-anchor="middle" class="dl">tasks</text></svg><ul>' + legend + '</ul></div>';
+  };
+
+  const hbars = (rows, mark, markLabel) => '<div class="hb">' + (mark != null ? '<div class="hmark"><span style="left:' + mark + '%">' + esc(markLabel) + '</span></div>' : '') + rows.map(r => '<div class="hr" title="' + esc(r.tip || r.label + ': ' + r.text) + '"><span class="hl">' + esc(r.label) + '</span>'
+    + '<span class="ht"><span class="hf" style="width:' + r.pct + '%"></span>' + (mark != null ? '<i class="med" style="left:' + mark + '%"></i>' : '') + '</span><span class="hv">' + esc(r.text) + '</span></div>').join('') + '</div>';
+
+  const charts = [
+    chart('Tasks per status', safe(() => plural(M.total, 'task') + ' in total'), () => M.total ? donut(M.statusCounts) : null, 'no tasks yet'),
+    chart('Created vs done', safe(() => 'last 14 days · ' + M.daily.reduce((n, x) => n + x.created, 0) + ' created, ' + M.daily.reduce((n, x) => n + x.done, 0) + ' done'), () => {
+      const d = M.daily;
+      if (!d.some(x => x.created || x.done)) return null;
+      const peak = Math.max(1, ...d.map(x => Math.max(x.created, x.done)));
+      const top = peak <= 2 ? 2 : peak <= 4 ? 4 : Math.ceil(peak / 2) * 2;
+      const w = 360, h = 190, L = 24, R = 10, T = 12, B = 160, H = B - T, step = (w - L - R) / (d.length - 1);
+      const X = i => L + i * step, Y = v => B - v / top * H;
+      const grid = [0, top / 2, top].map(v => '<line x1="' + L + '" x2="' + (w - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--line)" ' + (v ? 'stroke-dasharray="2 4"' : '') + '/><text x="' + (L - 7) + '" y="' + (Y(v) + 3) + '" text-anchor="end">' + v + '</text>').join('');
+      const series = (key, c, id) => {
+        const pts = d.map((x, i) => [X(i), Y(x[key])]), line = curve(pts, T, B);
+        const dots = d.map((x, i) => x[key] ? '<circle cx="' + X(i) + '" cy="' + Y(x[key]) + '" r="' + (i === d.length - 1 ? 5 : 3.5) + '" fill="' + c + '" stroke="#fff" stroke-width="2"/>' : '').join('');
+        return '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c + '" stop-opacity=".3"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></linearGradient></defs>'
+          + '<path d="' + line + ' L' + X(d.length - 1) + ' ' + B + ' L' + X(0) + ' ' + B + ' Z" fill="url(#' + id + ')"/><path d="' + line + '" fill="none" stroke="' + c + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' + dots;
+      };
+      const hits = d.map((x, i) => '<g class="dg"><rect class="hit" x="' + (X(i) - step / 2) + '" y="' + T + '" width="' + step + '" height="' + H + '" fill="transparent"/><line class="guide" x1="' + X(i) + '" x2="' + X(i) + '" y1="' + T + '" y2="' + B + '"/><title>'
+        + esc(shortDay(x.day) + ': ' + x.created + ' created, ' + x.done + ' done') + '</title></g>').join('');
+      const ticks = [0, 4, 8, 13].map(i => '<text x="' + X(i) + '" y="' + (B + 22) + '" text-anchor="' + (i === 0 ? 'start' : i === 13 ? 'end' : 'middle') + '"' + (i === 13 ? ' class="today"' : '') + '>' + esc(i === 13 ? 'today' : shortDay(d[i].day)) + '</text>').join('');
+      return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Tasks created and done per day">' + grid + series('created', 'var(--made)', 'gMade') + series('done', 'var(--done)', 'gDone') + ticks + hits + '</svg>';
+    }, null, '<div class="keys"><span><i style="background:var(--made)"></i>created</span><span><i style="background:var(--done)"></i>done</span></div>'),
+    chart('Lead time per done task', safe(() => M.leads.length ? 'newest first · ' + plural(M.leads.length, 'task') : ''), () => {
+      if (!M.leads.length) return null;
+      const max = Math.max(1, ...M.leads.map(l => l.minutes));
+      const mark = num(M.medianLeadMinutes) ? M.medianLeadMinutes / max * 100 : null;
+      return hbars(M.leads.map(l => ({ label: l.id, pct: Math.max(3, l.minutes / max * 100), text: l.label || fmtMin(l.minutes) || '', tip: l.id + ' ' + l.title + ': ' + (l.label || fmtMin(l.minutes)) })), mark, 'median ' + (fmtMin(M.medianLeadMinutes) || ''));
+    }, 'no done task with a Done date yet'),
+  ].join('');
+  const metricsHtml = M ? '<section class="metrics"><div class="sec"><h2>Metrics</h2><span>computed from the task files</span></div><div class="tiles">' + tiles + '</div><div class="sec"><h2>Report</h2><span>how the work flows</span></div><div class="charts">' + charts + '</div></section>'
+    : '<section class="metrics"><div class="sec"><h2>Metrics</h2></div><div class="unavail">metrics unavailable</div></section>';
+
   app.innerHTML = `
     <header>
       <div><h1>${esc(DATA.project)}</h1>
@@ -190,7 +363,7 @@ if (!DATA) {
     <div class="layout">
       <main>
         <div class="toolbar">
-          <input id="q" type="search" placeholder="Filter: title, ID, Jira key…">
+          <input id="q" type="search" placeholder="Filter: title or ID…">
           <label><input type="checkbox" id="hideDone"> hide ${esc(lastCol)}</label>
           <label><input type="checkbox" id="onlyQ"> only with open questions</label>
         </div>
@@ -204,6 +377,7 @@ if (!DATA) {
         ${rules}
       </aside>
     </div>
+    ${metricsHtml}
     <footer><span>read-only view · run the generator again to refresh</span><span>rs-kanban · dashboard</span></footer>`;
 
   const board = document.getElementById('board'), lane = document.getElementById('lane');
@@ -211,7 +385,7 @@ if (!DATA) {
     const q = document.getElementById('q').value.trim().toLowerCase();
     const hideLast = document.getElementById('hideDone').checked;
     const onlyQ = document.getElementById('onlyQ').checked;
-    const keep = t => (!q || (t.id + ' ' + t.title + ' ' + (t.jira || '')).toLowerCase().includes(q))
+    const keep = t => (!q || (t.id + ' ' + t.title).toLowerCase().includes(q))
       && !(hideLast && t.status === lastCol) && !(onlyQ && !unanswered(t).length);
     board.innerHTML = cols.map(col => {
       const list = T.filter(t => t.status === col && keep(t));

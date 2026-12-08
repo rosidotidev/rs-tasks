@@ -22,6 +22,7 @@ Options:
   --dest <dir>   project root (default: current directory)
   --out <file>   output file (default: <dest>/.rs-task/dashboard.html)
   --open         open the file in the default browser
+  --now <time>   build as if it were this local time, 'YYYY-MM-DD HH:MM' (for reproducible output)
   --watch        rebuild when the config or a task file changes (the page reloads itself)
   -h, --help     show this help
 `;
@@ -32,7 +33,7 @@ export function parseConfig(text) {
   const cfg = {
     taskFolder: '.', currentFile: '', taskFiles: [], lastId: '', mode: 'standalone',
     constitution: 'none', columns: ['open', 'in progress', 'review', 'done'],
-    extra: ['blocked'], wip: 2, wipCounts: ['in progress', 'review'], jira: null,
+    extra: ['blocked'], wip: 2, wipCounts: ['in progress', 'review'],
   };
   for (const line of text.split(/\r?\n/)) {
     const m = line.match(/^\s*-\s+\*\*(.+?)\*\*\s*:\s*(.*)$/);
@@ -50,11 +51,108 @@ export function parseConfig(text) {
       case 'extra statuses': cfg.extra = listOf(val, ','); break;
       case 'wip limit': { const n = parseInt(val, 10); if (n > 0) cfg.wip = n; break; }
       case 'wip counts': cfg.wipCounts = listOf(val, ','); break;
-      case 'jira project': cfg.jira = val && val.toLowerCase() !== 'none' ? val : null; break;
       default: break;
     }
   }
   return cfg;
+}
+
+// Time between creation and done: minutes when both carry a time, whole days otherwise.
+export function leadTime(created, closed) {
+  const m = x => (x || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);
+  const a = m(created), b = m(closed);
+  if (!a || !b) return '';
+  const hasTime = a[4] !== undefined && b[4] !== undefined;
+  const at = x => Date.UTC(+x[1], +x[2] - 1, +x[3], hasTime ? +x[4] : 0, hasTime ? +x[5] : 0);
+  const diff = at(b) - at(a);
+  if (diff < 0) return '';
+  if (!hasTime) return Math.round(diff / 86400000) + ' d';
+  const min = Math.round(diff / 60000);
+  if (min < 60) return min + ' min';
+  const h = Math.floor(min / 60), r = min % 60;
+  if (h < 24) return h + ' h' + (r ? ' ' + r + ' min' : '');
+  const d = Math.floor(h / 24), hh = h % 24;
+  return d + ' d' + (hh ? ' ' + hh + ' h' : '');
+}
+
+// "YYYY-MM-DD" or "YYYY-MM-DD HH:MM" (local time, no zone) -> ms, or null when missing or invalid.
+// Both stamps of a comparison are read the same way, so the zone cancels out.
+export function stampMs(x) {
+  const m = (x || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);
+  if (!m) return null;
+  const v = Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+  return Number.isFinite(v) ? v : null;
+}
+
+const MIN = 60000, DAY = 86400000;
+const dayKey = ms => new Date(ms).toISOString().slice(0, 10);
+const median = a => {
+  if (!a.length) return null;
+  const s = [...a].sort((x, y) => x - y), h = s.length >> 1;
+  return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+};
+
+// Metrics for the dashboard, computed from the tasks only. Never throws on odd data:
+// anything that cannot be computed is null (the page then shows a placeholder).
+export function computeMetrics(tasks, config = {}, now = new Date()) {
+  const list = Array.isArray(tasks) ? tasks : [];
+  const cols = Array.isArray(config.columns) && config.columns.length ? config.columns : ['open', 'in progress', 'review', 'done'];
+  const extras = Array.isArray(config.extra) ? config.extra : [];
+  const lastCol = cols[cols.length - 1];
+  const waitCol = cols.length >= 3 ? cols[cols.length - 2] : null;
+  const wipCols = config.mode === 'kanban' && Array.isArray(config.wipCounts) ? config.wipCounts : [];
+  // "now" as local wall-clock time in the same zone-less scale as the task stamps.
+  const n = now instanceof Date && !isNaN(now) ? now : new Date();
+  const nowMs = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes());
+  const created = t => stampMs((t.date || '') + (t.time ? ' ' + t.time : ''));
+  const closedMs = t => (t.status === lastCol ? stampMs(t.closed) : null);
+
+  const doneTasks = list.filter(t => t.status === lastCol);
+  const leads = [];
+  for (const t of doneTasks) {
+    const a = created(t), b = closedMs(t);
+    if (a === null || b === null || b < a) continue;
+    // minutes when both stamps carry a time, otherwise whole days (like leadTime)
+    const minutes = t.time && /\d{2}:\d{2}/.test(t.closed) ? Math.round((b - a) / MIN) : Math.round((b - a) / DAY) * 1440;
+    leads.push({ id: t.id, title: t.title, minutes, label: t.lead || '', closedMs: b });
+  }
+
+  const throughput = nowMs === null ? null : doneTasks.filter(t => { const b = closedMs(t); return b !== null && b <= nowMs + DAY && b > nowMs - 7 * DAY; }).length;
+
+  const ages = list.filter(t => t.status !== lastCol).map(created).filter(a => a !== null && a <= nowMs).map(a => (nowMs - a) / DAY);
+
+  const waiting = waitCol ? list.filter(t => t.status === waitCol) : [];
+  const waits = waiting.map(t => stampMs(t.note)).filter(a => a !== null && a <= nowMs).map(a => (nowMs - a) / DAY);
+
+  const seen = [...cols, ...extras];
+  list.forEach(t => { if (t.status && !seen.includes(t.status)) seen.push(t.status); });
+  const statusCounts = seen.map(s => ({ status: s, count: list.filter(t => t.status === s).length }));
+
+  const daily = [];
+  for (let i = 13; i >= 0; i--) {
+    const k = dayKey(nowMs - i * DAY);
+    daily.push({
+      day: k,
+      created: list.filter(t => t.date === k).length,
+      done: doneTasks.filter(t => (t.closed || '').slice(0, 10) === k).length,
+    });
+  }
+
+  return {
+    total: list.length,
+    throughput7: throughput,
+    medianLeadMinutes: median(leads.map(l => l.minutes)),
+    leadCount: leads.length,
+    avgAgeDays: ages.length ? ages.reduce((a, b) => a + b, 0) / ages.length : null,
+    openCount: list.filter(t => t.status !== lastCol).length,
+    wip: { now: list.filter(t => wipCols.includes(t.status)).length, limit: config.mode === 'kanban' && config.wip > 0 ? config.wip : null },
+    waiting: { column: waitCol, count: waiting.length, oldestDays: waits.length ? Math.max(...waits) : null },
+    blocked: list.filter(t => t.status === 'blocked').length,
+    withQuestions: list.filter(t => t.status !== lastCol && (t.questions || []).some(q => !/^answered\b/i.test(q))).length,
+    statusCounts,
+    daily,
+    leads: leads.sort((a, b) => b.closedMs - a.closedMs).slice(0, 10).map(({ closedMs, ...r }) => r),
+  };
 }
 
 function finishTask(t) {
@@ -73,13 +171,15 @@ function finishTask(t) {
     if (!txt || /^none$/i.test(txt)) return [];
     return split(x.text.trim());
   };
-  const jira = (f['jira']?.text || '').trim();
+  const closedRaw = (f['done']?.text || '').trim();
+  const closed = /^\d{4}-\d{2}-\d{2}/.test(closedRaw) ? closedRaw : '';
+  const created = t.date + (t.time ? ' ' + t.time : '');
   return {
-    id: t.id, date: t.date, title: t.title, file: t.file, status, note,
+    id: t.id, date: t.date, time: t.time, title: t.title, file: t.file, status, note,
+    closed, lead: status === 'done' ? leadTime(created, closed) : '',
     desc: f['description']?.text || '',
     done: list('done when', s => s.split(/;\s*/).map(x => x.trim()).filter(Boolean)),
     questions: list('open questions', s => s.split(/(?<=\?)\s+/).filter(Boolean)),
-    jira: jira && !/^none$/i.test(jira) ? jira : null,
   };
 }
 
@@ -88,9 +188,9 @@ export function parseTasks(text, file = '') {
   let cur = null;
   let field = null;
   for (const raw of text.split(/\r?\n/)) {
-    const h = raw.match(/^###\s+\[(task\d+)\]\s*(?:\((\d{4}-\d{2}-\d{2})\))?\s*(.*)$/i);
+    const h = raw.match(/^###\s+\[(task\d+)\]\s*(?:\((\d{4}-\d{2}-\d{2})(?:\s+(\d{2}:\d{2}))?\))?\s*(.*)$/i);
     if (h) {
-      cur = { id: h[1].toLowerCase(), date: h[2] || '', title: h[3].trim(), fields: {}, file };
+      cur = { id: h[1].toLowerCase(), date: h[2] || '', time: h[3] || '', title: h[4].trim(), fields: {}, file };
       tasks.push(cur);
       field = null;
       continue;
@@ -124,7 +224,21 @@ function readConstitution(dest, ref) {
   return { path: ref, found: true, rules, changes };
 }
 
-export function buildData(dest) {
+function safeMetrics(tasks, config, now) {
+  try { return computeMetrics(tasks, config, now); } catch { return null; }
+}
+
+// Local wall-clock time as 'YYYY-MM-DDTHH:MM:SS' (no zone), so output does not depend on the time zone.
+const localIso = d => { const z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
+
+export function parseNow(text) {
+  const m = (text || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/);
+  if (!m) return null;
+  const d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+  return isNaN(d) ? null : d;
+}
+
+export function buildData(dest, { now = new Date() } = {}) {
   const cfgPath = path.join(dest, '.rs-task', 'config.md');
   if (!fs.existsSync(cfgPath)) {
     throw new Error(`.rs-task/config.md not found in ${dest}. Create the task list with rs-tasks first.`);
@@ -141,8 +255,9 @@ export function buildData(dest) {
   tasks.sort((a, b) => parseInt(a.id.slice(4), 10) - parseInt(b.id.slice(4), 10));
   return {
     project: path.basename(path.resolve(dest)),
-    generated: new Date().toISOString(),
+    generated: localIso(now),
     config, tasks, missing,
+    metrics: safeMetrics(tasks, config, now),
     constitution: readConstitution(dest, config.constitution),
   };
 }
@@ -161,7 +276,7 @@ export function render(data, { refresh = false } = {}) {
 }
 
 function parseArgs(argv) {
-  const o = { dest: process.cwd(), out: null, open: false, watch: false };
+  const o = { dest: process.cwd(), out: null, open: false, watch: false, now: null };
   const need = (i, name) => {
     if (i + 1 >= argv.length) fail(`${name} needs a value`);
     return argv[i + 1];
@@ -171,6 +286,7 @@ function parseArgs(argv) {
     switch (a) {
       case '--dest': o.dest = path.resolve(need(i++, a)); break;
       case '--out': o.out = path.resolve(need(i++, a)); break;
+      case '--now': o.now = parseNow(need(i++, a)) || fail('--now expects YYYY-MM-DD HH:MM'); break;
       case '--open': o.open = true; break;
       case '--watch': o.watch = true; break;
       case '-h': case '--help': console.log(HELP); process.exit(0); break;
@@ -193,7 +309,7 @@ function openFile(file) {
 }
 
 function write(o, refresh) {
-  const data = buildData(o.dest);
+  const data = buildData(o.dest, { now: o.now || new Date() });
   fs.mkdirSync(path.dirname(o.out), { recursive: true });
   fs.writeFileSync(o.out, render(data, { refresh }), 'utf8');
   const warn = data.missing.length ? ` (task file not found: ${data.missing.join(', ')})` : '';

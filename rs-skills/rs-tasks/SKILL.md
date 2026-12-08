@@ -78,9 +78,10 @@ task must be understandable on its own, and open questions are resolved with
 the user while the task is worked on. Then add this template:
 
 ```markdown
-### [taskXXX] (YYYY-MM-DD) Short title
+### [taskXXX] (YYYY-MM-DD HH:MM) Short title
 
 - **Status**: open
+- **Done**: none
 - **Description**: goal, scope, and expected outcome.
 - **Done when**: 1–3 checkable criteria.
 - **Supersedes**: superseded task or decision, or none.
@@ -94,7 +95,9 @@ the format, state that it is not a real task, and do not give it an ID.
 ## Add tasks
 
 - Use the next sequential ID (**Last ID** plus one, e.g. `task013`) and the
-  current date in `YYYY-MM-DD`. Never reuse an ID. Append new tasks at the end
+  current local date and time in `YYYY-MM-DD HH:MM`. Read them from the
+  system clock (`date '+%Y-%m-%d %H:%M'`), never guess the time. Older tasks
+  with a date only stay valid. Never reuse an ID. Append new tasks at the end
   of the current file and update **Last ID**.
 - **Every task must be self-contained.** Write the description so someone who
   reads only that task can do the work: name the files, documents, people or
@@ -116,6 +119,10 @@ Older lists may use `pending` (read it as `open`) and `completed` (read it as
 
 - Write the date and a short reason or outcome with the status, e.g.
   `review (2026-12-05: draft ready, criteria met)`.
+- **Done timestamp.** When the user moves a task to `done`, set its `Done`
+  field to the current local date and time (`YYYY-MM-DD HH:MM`, read from the
+  system clock). If the task moves out of `done` again, set `Done` back to
+  `none`. Tasks without a `Done` field stay valid.
 - **Only the user moves a task to `done`.** Do it when the user explicitly
   asks, never on your own initiative after finishing work.
 - **Moving back is the user's call.** When the user sends a task back (e.g.
